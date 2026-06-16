@@ -9,14 +9,18 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.content.FileProvider
 import com.example.myapplication1.UserData
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
-import com.google.zxing.common.BitMatrix
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+
+import io.github.alexzhirkevich.qrose.QrCodePainter
+
+import io.github.alexzhirkevich.qrose.toImageBitmap
+
 
 // ==========================================
 // 1. DỊCH VỤ XUẤT THẺ DANH BÀ VCF (VCARD HELPER)
@@ -93,28 +97,12 @@ object VCardHelper {
 // 2. KHỞI TẠO VÀ LƯU TRỮ QR CODE (QR CODE HELPER)
 // ==========================================
 object QRCodeHelper {
-    
-    // Sử dụng ZXing engine để phân tích mã vẽ Bitmap 
-    fun generateQRCodeBitmap(content: String, size: Int): Bitmap? {
+
+    fun generateQRCodeBitmap(content: String, size: Int): ImageBitmap? {
         return try {
-            val bitMatrix: BitMatrix = MultiFormatWriter().encode(
-                content,
-                BarcodeFormat.QR_CODE,
-                size,
-                size
-            )
-            val width = bitMatrix.width
-            val height = bitMatrix.height
-            val pixels = IntArray(width * height)
-            for (y in 0 until height) {
-                val offset = y * width
-                for (x in 0 until width) {
-                    pixels[offset + x] = if (bitMatrix[x, y]) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
-                }
-            }
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-            bitmap
+            val qrPainter = QrCodePainter(content )
+            qrPainter.toImageBitmap(size, size)
+
         } catch (e: Exception) {
             Log.e("QRCodeHelper", "Lỗi vẽ mã QR: ${e.message}")
             null
@@ -122,10 +110,10 @@ object QRCodeHelper {
     }
 
     // Lưu mã QR trực tiếp vào thư viện thiết bị an toàn bảo mật
-    fun saveQRCodeToGallery(context: Context, bitmap: Bitmap): Boolean {
+    fun saveQRCodeToGallery(context: Context, imgbitmap: ImageBitmap): Boolean {
         val filename = "TAP_CARD_QR_${System.currentTimeMillis()}.png"
         var fos: OutputStream? = null
-        var imageUri: Uri? = null
+        var imageUri: Uri?
         val resolver = context.contentResolver
 
         try {
@@ -150,7 +138,8 @@ object QRCodeHelper {
             }
 
             fos?.use {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                val bitmap = imgbitmap.asAndroidBitmap()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos)
             }
 
             // Quét và làm tươi thư viện danh bạ đối với Android cũ
