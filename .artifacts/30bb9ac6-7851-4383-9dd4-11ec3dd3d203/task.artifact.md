@@ -1,0 +1,2 @@
+- [x] Fix missing `id` in `UserViewModel.kt`
+- [x] Verify build

@@ -36,11 +36,12 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
     private val _syncRecommendedUsers = MutableStateFlow<List<UserCard>>(emptyList())
     val syncRecommendedUsers = _syncRecommendedUsers.asStateFlow()
 
+    // Requirement: Always combine saved and JSON contacts
     val contacts = combine(_savedContacts, _jsonContacts, _searchQuery) { saved, json, query ->
+        val all = (saved + json).distinctBy { "${it.name}_${it.phone}_${it.email}" }
         if (query.isBlank()) {
-            saved.sortedBy { it.name }
+            all.sortedBy { it.name }
         } else {
-            val all = (saved + json).distinctBy { it.id }
             all.filter {
                 it.name.contains(query, ignoreCase = true) ||
                 it.jobTitle.contains(query, ignoreCase = true) ||
@@ -90,15 +91,16 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
         if (users.isEmpty()) return
         withContext(Dispatchers.Default) {
             try {
-                // Requirement 4: Sample current user for recommendation context
                 val currentUserCard = UserCard(
-                    name = profile.name.ifBlank { "Nguyễn Khánh Duy" },
+                    id = 0, // Current user placeholder ID
+                    name = profile.name.ifBlank { "User" },
                     phone = profile.phoneNumber,
-                    email = profile.email.ifBlank { "duy.ai@example.com" },
+                    email = profile.email,
                     jobTitle = profile.jobTitle,
                     company = profile.company,
                     location = profile.address,
-                    tfidfVector = getVectorForJob(profile.jobTitle)
+                    tfidfVector = getVectorForJob(profile.jobTitle),
+                    category = CategoryClassifier.classify(profile.jobTitle)
                 )
 
                 val recommendations = SmartSuggestionEngine.getTopSuggestions(currentUserCard, users)
@@ -109,16 +111,40 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Enhanced Vector Logic: Multi-industry support
+     */
     private fun getVectorForJob(job: String): List<Float> {
-        return when (job.lowercase().trim()) {
-            "sinh viên" -> listOf(0.2f, 0.2f, 0.2f, 0.2f, 0.2f)
-            "nhân viên kinh doanh", "marketing" -> listOf(1.0f, 0.0f, 0.0f, 0.0f, 0.0f)
-            "kế toán" -> listOf(0.0f, 1.0f, 0.0f, 0.0f, 0.0f)
-            "bác sĩ" -> listOf(0.0f, 0.0f, 1.0f, 0.0f, 0.0f)
-            "kỹ sư", "lập trình viên" -> listOf(0.0f, 0.0f, 0.0f, 1.0f, 0.0f)
-            "giáo viên" -> listOf(0.0f, 0.0f, 0.0f, 0.0f, 1.0f)
-            else -> listOf(0.2f, 0.2f, 0.2f, 0.2f, 0.2f)
+        val normalized = job.lowercase().trim()
+        val vector = MutableList(7) { 0f } // 7-dimension professional space
+
+        when {
+            // Dimension 0: Tech / Engineering
+            normalized.containsAny(listOf("kỹ sư", "engineer", "lập trình", "developer", "tech", "it")) -> vector[0] = 1.0f
+            // Dimension 1: Creative / Design
+            normalized.containsAny(listOf("thiết kế", "designer", "creative", "artist", "art", "uị/ux")) -> vector[1] = 1.0f
+            // Dimension 2: Healthcare / Medical
+            normalized.containsAny(listOf("bác sĩ", "doctor", "y tá", "nurse", "medical", "dược", "health")) -> vector[2] = 1.0f
+            // Dimension 3: Business / Sales / Marketing
+            normalized.containsAny(listOf("marketing", "kinh doanh", "sales", "giám đốc", "ceo", "manager", "quản lý")) -> vector[3] = 1.0f
+            // Dimension 4: Finance / Accounting
+            normalized.containsAny(listOf("kế toán", "tài chính", "finance", "accounting", "bank", "ngân hàng")) -> vector[4] = 1.0f
+            // Dimension 5: Education
+            normalized.containsAny(listOf("giáo viên", "giảng viên", "teacher", "professor", "education", "sinh viên", "student", "học sinh")) -> vector[5] = 1.0f
+            // Dimension 6: Others / Services
+            else -> vector[6] = 1.0f
         }
+        
+        // Relationship boost: Sinh viên <-> Giáo viên
+        if (normalized.containsAny(listOf("sinh viên", "student"))) {
+            vector[5] = 1.0f // Matches Education
+        }
+
+        return vector
+    }
+
+    private fun String.containsAny(keywords: List<String>): Boolean {
+        return keywords.any { this.contains(it, ignoreCase = true) }
     }
 
     fun setSearchQuery(query: String) {
@@ -131,9 +157,10 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
                 contact.copy(id = UUID.randomUUID().toString())
             } else contact
             
-            val updated = _savedContacts.value + newContact
-            _savedContacts.value = updated
-            saveContactsToPrefs(updated)
+            val currentList = _savedContacts.value.toMutableList()
+            currentList.add(newContact)
+            _savedContacts.value = currentList
+            saveContactsToPrefs(currentList)
             Log.d("CardViewModel", "Contact added: ${newContact.name}")
         }
     }
@@ -171,18 +198,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
         return try {
             val type = object : TypeToken<List<SmartContactItem>>() {}.type
             val list: List<SmartContactItem>? = gson.fromJson(json, type)
-            // Sanitize data: Gson can bypass Kotlin's null safety for non-nullable fields
-            list?.map { item ->
-                item.copy(
-                    id = (item.id ?: "").ifBlank { UUID.randomUUID().toString() }, // Handle both null and blank
-                    name = item.name ?: "Người dùng ẩn danh",
-                    phone = item.phone ?: "",
-                    email = item.email ?: "",
-                    jobTitle = item.jobTitle ?: "",
-                    company = item.company ?: "",
-                    address = item.address ?: ""
-                )
-            } ?: emptyList()
+            list ?: emptyList()
         } catch (e: Exception) {
             Log.e("CardViewModel", "Load contacts failed", e)
             emptyList()
@@ -191,9 +207,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveContactsToPrefs(contacts: List<SmartContactItem>) {
         try {
-            // Filter out any corrupted items before saving
-            val cleanContacts = contacts.filter { it.id != null && it.name != null }
-            val json = gson.toJson(cleanContacts)
+            val json = gson.toJson(contacts)
             userPrefs.edit().putString("saved_contacts", json).apply()
         } catch (e: Exception) {
             Log.e("CardViewModel", "Save failed", e)

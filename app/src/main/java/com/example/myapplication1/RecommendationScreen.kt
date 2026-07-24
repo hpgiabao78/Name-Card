@@ -140,7 +140,7 @@ fun UserList(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(users, key = { it.id }) { user ->
-                UserCard(
+                UserEntityItem(
                     user = user, 
                     onSaveToggle = { onSaveToggle(user) },
                     onClick = { onUserClick(user) }
@@ -151,7 +151,7 @@ fun UserList(
 }
 
 @Composable
-fun UserCard(user: UserEntity, onSaveToggle: () -> Unit, onClick: () -> Unit) {
+fun UserEntityItem(user: UserEntity, onSaveToggle: () -> Unit, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()

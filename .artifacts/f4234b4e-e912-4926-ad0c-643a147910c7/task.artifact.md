@@ -1,0 +1,8 @@
+- `[x]` Update `UserCard` in `RecommendationLogic.kt` to include `id`
+- `[x]` Update `UserEntity` in `UserEntity.kt` to ensure consistency with JSON and `UserCard`
+- `[x]` Process and Update `users_data.json` with standardized data
+    - `[x]` Add `id` field
+    - `[x]` Standardize emails (lowercase, ASCII)
+    - `[x]` Add `dob` field
+    - `[x]` Trim string values
+- `[x]` Verify changes by checking if `DataLoader` still works

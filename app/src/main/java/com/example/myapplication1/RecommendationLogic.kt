@@ -11,6 +11,7 @@ import kotlin.math.sqrt
  * Requirement 1: UserCard data class matching JSON structure
  */
 data class UserCard(
+    val id: Int,
     val name: String,
     val phone: String,
     val email: String,
@@ -19,7 +20,8 @@ data class UserCard(
     val location: String,
     val dob: String = "",
     val isSavedByUser: Boolean = false,
-    val tfidfVector: List<Float> // GSON handles List<Float> better for JSON arrays
+    val tfidfVector: List<Float>, // GSON handles List<Float> better for JSON arrays
+    val category: String = "Other" // Derived field for category-aware ranking
 )
 
 /**
@@ -32,7 +34,12 @@ object DataLoader {
         try {
             val jsonString = context.assets.open("users_data.json").bufferedReader().use { it.readText() }
             val listType = object : TypeToken<List<UserCard>>() {}.type
-            gson.fromJson<List<UserCard>>(jsonString, listType) ?: emptyList()
+            val rawUsers: List<UserCard> = gson.fromJson(jsonString, listType) ?: emptyList()
+            
+            // Classify each user upon loading
+            rawUsers.map { user ->
+                user.copy(category = CategoryClassifier.classify(user.jobTitle))
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
@@ -41,7 +48,7 @@ object DataLoader {
 }
 
 /**
- * Requirement 3: Pure Kotlin Algorithm Engine
+ * Requirement 3: Pure Kotlin Algorithm Engine - Upgrade to TWO-TIER hybrid logic
  */
 object SmartSuggestionEngine {
 
@@ -66,7 +73,7 @@ object SmartSuggestionEngine {
     }
 
     /**
-     * Iterates through all users, computes similarity, and returns top K
+     * TWO-TIER ranking: Category filter first, then similarity fallback
      */
     fun getTopSuggestions(
         currentUser: UserCard,
@@ -75,11 +82,28 @@ object SmartSuggestionEngine {
     ): List<UserCard> {
         if (currentUser.tfidfVector.isEmpty()) return emptyList()
 
-        return allUsers
-            .filter { it.email != currentUser.email } // Exclude current user by email
-            .map { user -> user to calculateCosineSimilarity(currentUser.tfidfVector, user.tfidfVector) }
+        val currentCategory = currentUser.category
+        val remainingUsers = allUsers.filter { it.email != currentUser.email }
+
+        // TIER 1: Same category, ranked by cosine similarity descending
+        val sameCategoryRanked = remainingUsers
+            .filter { it.category == currentCategory }
+            .map { it to calculateCosineSimilarity(currentUser.tfidfVector, it.tfidfVector) }
             .sortedByDescending { it.second }
-            .take(topK)
             .map { it.first }
+
+        if (sameCategoryRanked.size >= topK) {
+            return sameCategoryRanked.take(topK)
+        }
+
+        // TIER 2 (FALLBACK): Fill remaining slots from other categories, still ranked by similarity
+        val alreadyPicked = sameCategoryRanked.toSet()
+        val fallbackRanked = remainingUsers
+            .filterNot { it in alreadyPicked }
+            .map { it to calculateCosineSimilarity(currentUser.tfidfVector, it.tfidfVector) }
+            .sortedByDescending { it.second }
+            .map { it.first }
+
+        return (sameCategoryRanked + fallbackRanked).take(topK)
     }
 }

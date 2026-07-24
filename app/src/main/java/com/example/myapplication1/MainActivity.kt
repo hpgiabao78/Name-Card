@@ -6,15 +6,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,7 +48,7 @@ class MainActivity : ComponentActivity() {
             val cardViewModel: CardViewModel = viewModel()
             val isDark by cardViewModel.isDarkMode.collectAsState()
             
-            MaterialTheme(colorScheme = if (isDark) darkColorScheme() else lightColorScheme()) {
+            EmeraldTheme(darkTheme = isDark) {
                 MainAppScreen(this, callbackManager, cardViewModel)
             }
         }
@@ -77,17 +88,39 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
 
     Scaffold(
         bottomBar = {
-            if (currentRoute != MainScreen.Login.route && currentRoute != MainScreen.Register.route) {
-                NavigationBar {
+            if (currentRoute != MainScreen.Login.route && (currentRoute != MainScreen.Register.route)) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 8.dp,
+                ) {
                     bottomNavItems.forEach { screen ->
+                        val selected = currentRoute == screen.route
                         NavigationBarItem(
-                            icon = { Icon(screen.icon, contentDescription = screen.title) },
-                            label = { Text(screen.title, fontSize = 10.sp) },
-                            selected = currentRoute == screen.route,
+                            icon = { 
+                                Icon(
+                                    screen.icon, 
+                                    contentDescription = screen.title,
+                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                ) 
+                            },
+                            label = { 
+                                Text(
+                                    screen.title, 
+                                    fontSize = 10.sp, 
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                ) 
+                            },
+                            selected = selected,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                            ),
                             onClick = {
                                 navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { 
-                                        saveState = true 
+                                    navController.graph.findStartDestination().id.let { id ->
+                                        popUpTo(id) { 
+                                            saveState = true 
+                                        }
                                     }
                                     launchSingleTop = true
                                     restoreState = true
@@ -131,25 +164,250 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
 
 @Composable
 fun AnalyticsScreen() {
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
-        Text("Thống kê hệ thống")
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(20.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Thống kê", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                Text("Phân tích", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            }
+            Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                Icon(Icons.Default.Notifications, null, modifier = Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)
+        ) {
+            Column(Modifier.padding(24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(modifier = Modifier.size(24.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f)) {
+                        Icon(Icons.Default.RemoveRedEye, null, modifier = Modifier.padding(4.dp), tint = EmeraldSecondary)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text("LƯỢT XEM THẺ", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("1,284", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.width(8.dp))
+                    Text("+12%", color = EmeraldSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+                }
+                Text("Trong 30 ngày qua", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
+                Spacer(Modifier.height(16.dp))
+                Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.fillMaxWidth().height(60.dp), tint = EmeraldSecondary.copy(alpha = 0.3f))
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            StatSmallCard(Icons.Default.Link, "452", "LINK CLICKS", Modifier.weight(1f))
+            StatSmallCard(Icons.Default.PersonAdd, "89", "LƯU LIÊN HỆ", Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tăng trưởng", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("Hàng tuần", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                }
+                Spacer(Modifier.height(20.dp))
+                Row(modifier = Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                    val heights = listOf(0.4f, 0.6f, 0.3f, 0.8f, 1f, 0.5f, 0.7f)
+                    heights.forEach { h ->
+                        Box(
+                            modifier = Modifier
+                                .width(24.dp)
+                                .fillMaxHeight(h)
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                .background(Brush.verticalGradient(listOf(EmeraldSecondary, EmeraldPrimary)))
+                        )
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach { day ->
+                        Text(day, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StatSmallCard(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Surface(modifier = Modifier.size(32.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.1f)) {
+                Icon(icon, null, modifier = Modifier.padding(8.dp), tint = EmeraldSecondary)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+        }
     }
 }
 
 @Composable
 fun SettingsScreen(navController: androidx.navigation.NavController, cardViewModel: CardViewModel) {
-    Box(modifier = Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Cài đặt")
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { 
-                cardViewModel.logout()
-                navController.navigate(MainScreen.Login.route) { 
-                    popUpTo(0) { inclusive = true } 
-                } 
-            }) {
-                Text("Đăng xuất")
+    val userData by cardViewModel.userState.collectAsState()
+    
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 40.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Settings", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    Text("Account", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                }
+                Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                    Icon(Icons.Default.Notifications, null, modifier = Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = Color.White.copy(alpha = 0.1f)) {
+                            Icon(Icons.Default.Person, null, modifier = Modifier.padding(10.dp), tint = Color.White)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text("PRO MEMBER", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text(userData.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(userData.jobTitle, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+                    
+                    Spacer(Modifier.height(20.dp))
+                    
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = { },
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
+                        ) {
+                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Edit Profile", fontSize = 13.sp)
+                        }
+                        Button(
+                            onClick = { },
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldSecondary)
+                        ) {
+                            Icon(Icons.Default.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Share Card", fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("PREFERENCES", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(top = 8.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column {
+                    SettingsItem(Icons.Default.Palette, "Profile & Branding", "Logo, colors, and themes")
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsItem(Icons.Default.Visibility, "Privacy & Visibility", "Control who sees your info")
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsItem(Icons.Default.Shield, "Security", "2FA, password, and devices")
+                }
+            }
+        }
+
+        item {
+            Text("CONNECTION", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), modifier = Modifier.padding(top = 8.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column {
+                    SettingsItem(Icons.Default.Hub, "CRM Integrations", "HubSpot, Salesforce, Pipedrive")
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsItem(Icons.Default.Nfc, "Manage NFC Devices", "Pair and manage physical cards")
+                }
+            }
+        }
+
+        item {
+            Button(
+                onClick = { 
+                    cardViewModel.logout()
+                    navController.navigate(MainScreen.Login.route) { popUpTo(0) { inclusive = true } } 
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp),
+                shape = MaterialTheme.shapes.large,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.1f), contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Logout, null)
+                Spacer(Modifier.width(12.dp))
+                Text("Logout", fontWeight = FontWeight.Bold)
+            }
+            Text("Tap Card Pro - Version 4.2.1", modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+        }
+    }
+}
+
+@Composable
+fun SettingsItem(icon: ImageVector, title: String, subtitle: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(modifier = Modifier.size(36.dp), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)) {
+            Icon(icon, null, modifier = Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), modifier = Modifier.size(20.dp))
     }
 }

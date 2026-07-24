@@ -35,6 +35,7 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
             val jobTitle = userPrefs.getString("jobTitle", "") ?: ""
             val address = userPrefs.getString("address", "") ?: ""
             return UserEntity(
+                id = 0,
                 name = name,
                 phone = userPrefs.getString("phoneNumber", "") ?: "",
                 jobTitle = jobTitle,

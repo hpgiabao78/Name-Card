@@ -1,62 +1,40 @@
 package com.example.myapplication1
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.filled.*
-import androidx.compose.ui.draw.clip
-import coil.compose.AsyncImage
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.example.myapplication1.utils.QRCodeHelper
-import com.example.myapplication1.utils.VCardHelper
 
 @Composable
 fun CardScreen(cardViewModel: CardViewModel) {
@@ -76,43 +54,16 @@ fun CardScreen(cardViewModel: CardViewModel) {
     var editPhone by remember { mutableStateOf(userData.phoneNumber) }
     var editEmail by remember { mutableStateOf(userData.email) }
     var editAddress by remember { mutableStateOf(userData.address) }
-    var editCCCD by remember { mutableStateOf(userData.cccd) }
-    var editDob by remember { mutableStateOf(userData.dob) }
-    var editLinks by remember { mutableStateOf(userData.customLinks) }
-
-    LaunchedEffect(userData, isEditMode) {
-        if (!isEditMode) {
-            editName = userData.name
-            editJobTitle = userData.jobTitle
-            editCompany = userData.company
-            editBio = userData.bio
-            editPhone = userData.phoneNumber
-            editEmail = userData.email
-            editAddress = userData.address
-            editCCCD = userData.cccd
-            editDob = userData.dob
-            editLinks = userData.customLinks
-        }
-    }
 
     var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA
-            ) == PackageManager.PERMISSION_GRANTED
-        )
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
+    val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
             hasCameraPermission = granted
-            if (granted) {
-                showScanner = true
-            } else {
-                Toast.makeText(context, "Cần quyền Camera để quét", Toast.LENGTH_SHORT).show()
-            }
+            if (granted) showScanner = true else Toast.makeText(context, "Cần quyền Camera để quét", Toast.LENGTH_SHORT).show()
         }
     )
 
@@ -122,165 +73,148 @@ fun CardScreen(cardViewModel: CardViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
-                    Text(userData.name.firstOrNull()?.toString()?.uppercase() ?: "U", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                }
+                Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)) { }
                 Spacer(Modifier.width(12.dp))
-                Text("Chào mừng,", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                Spacer(Modifier.width(4.dp))
-                Text(userData.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { isEditMode = !isEditMode }) { 
-                    Icon(if (isEditMode) Icons.Default.Close else Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary) 
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("XIN CHÀO,", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    Text(userData.name, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = { cardViewModel.toggleDarkMode() }) { 
-                    Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, null, tint = MaterialTheme.colorScheme.primary) 
+                IconButton(onClick = { isEditMode = !isEditMode }) {
+                    Icon(if (isEditMode) Icons.Default.Close else Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = { cardViewModel.toggleDarkMode() }) {
+                    Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                    Icon(Icons.Default.Notifications, null, modifier = Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            AnimatedContent(
-                targetState = isEditMode,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "EditModeTransition"
-            ) { targetEditMode ->
+            AnimatedContent(targetState = isEditMode, label = "EditTransition") { targetEditMode ->
                 if (targetEditMode) {
-                    // --- FORM CHỈNH SỬA ---
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Tùy chỉnh thông tin thẻ", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
-                        OutlinedTextField(
-                            value = editName, 
-                            onValueChange = { editName = it }, 
-                            label = { Text("Họ tên") }, 
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = MaterialTheme.colorScheme.outline)
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("Cập nhật hồ sơ", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
+                        OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text("Họ tên") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editJobTitle, onValueChange = { editJobTitle = it }, label = { Text("Công việc") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editCompany, onValueChange = { editCompany = it }, label = { Text("Công ty") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editBio, onValueChange = { editBio = it }, label = { Text("Giới thiệu") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                        OutlinedTextField(value = editPhone, onValueChange = { editPhone = it }, label = { Text("SĐT") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                        OutlinedTextField(value = editPhone, onValueChange = { editPhone = it }, label = { Text("SĐT") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editEmail, onValueChange = { editEmail = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editAddress, onValueChange = { editAddress = it }, label = { Text("Địa chỉ") }, modifier = Modifier.fillMaxWidth())
-                        
                         Button(
                             onClick = {
-                                val updatedUser = userData.copy(
-                                    name = editName, jobTitle = editJobTitle, company = editCompany,
-                                    bio = editBio, phoneNumber = editPhone, email = editEmail,
-                                    address = editAddress, customLinks = editLinks
-                                )
-                                cardViewModel.updateProfile(updatedUser)
+                                cardViewModel.updateProfile(userData.copy(name = editName, jobTitle = editJobTitle, company = editCompany, bio = editBio, phoneNumber = editPhone, email = editEmail, address = editAddress))
                                 isEditMode = false
-                                Toast.makeText(context, "Đã lưu thay đổi!", Toast.LENGTH_SHORT).show()
                             },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                        ) { Text("Lưu thay đổi") }
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldSecondary)
+                        ) { Text("Lưu thay đổi", fontWeight = FontWeight.Bold) }
                     }
                 } else {
-                    // --- GIAO DIỆN XEM THẺ ---
                     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Spacer(Modifier.height(8.dp))
-                        // TAP CARD PRO CARD
+                        // MAIN BUSINESS CARD
                         Card(
-                            modifier = Modifier.fillMaxWidth().height(220.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                            modifier = Modifier.fillMaxWidth().height(240.dp),
+                            shape = MaterialTheme.shapes.extraLarge,
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                         ) {
-                            Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                            Box(modifier = Modifier.fillMaxSize().background(Brush.linearGradient(listOf(EmeraldPrimary, Color(0xFF0C3D46)))).padding(24.dp)) {
                                 Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text("TAP CARD PRO", color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                                        Icon(Icons.Default.QrCode, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("TAP CARD", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Surface(modifier = Modifier.size(36.dp), shape = RoundedCornerShape(8.dp), color = Color.White.copy(alpha = 0.1f)) {
+                                            Icon(Icons.Default.QrCode, null, modifier = Modifier.padding(8.dp), tint = Color.White)
+                                        }
                                     }
                                     Column {
-                                        Text(userData.name.uppercase(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                        Text("${userData.jobTitle} @ ${userData.company}", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                        Text(userData.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text("${userData.jobTitle} • ${userData.company}", color = EmeraldSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     }
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(userData.email, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                                        Text("SMART CARD", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.4f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CardInfoRow(Icons.Default.MailOutline, userData.email)
+                                        CardInfoRow(Icons.Default.LocalPhone, userData.phoneNumber)
+                                        CardInfoRow(Icons.Default.LocationOn, userData.address)
                                     }
-                                }
-                            }
-                        }
-
-                        // LỜI GIỚI THIỆU
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.ChatBubbleOutline, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Lời giới thiệu", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                            }
-                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
-                                Text(userData.bio.ifBlank { "Chưa có lời giới thiệu." }, modifier = Modifier.padding(16.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), lineHeight = 20.sp)
-                            }
-                        }
-
-                        // THÔNG TIN LIÊN HỆ
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Thông tin liên hệ & Mạng xã hội", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ContactHorizontalChip(icon = Icons.Default.Phone, label = "Điện thoại", value = userData.phoneNumber, modifier = Modifier.weight(1f))
-                                ContactHorizontalChip(icon = Icons.Default.Email, label = "Email", value = userData.email, modifier = Modifier.weight(1f))
-                            }
-                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
-                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)) {
-                                        Icon(Icons.Default.LocationOn, null, modifier = Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.primary)
-                                    }
-                                    Spacer(Modifier.width(16.dp))
-                                    Column {
-                                        Text("Địa chỉ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                                        Text(userData.address.ifBlank { "Chưa cập nhật địa chỉ" }, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Share, null, tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.weight(1f))
+                                        Surface(shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f), modifier = Modifier.clickable { }) {
+                                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(EmeraldSecondary))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("NFC - Tap to share", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
 
                         // ACTION BUTTONS
-                        Button(
-                            onClick = { 
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            ActionMiniCard(Icons.Default.QrCodeScanner, "Quét QR", "Quét mã đối tác nhanh", Modifier.weight(1f)) {
                                 if (hasCameraPermission) {
                                     scannerMode = ScannerMode.QR
-                                    showScanner = true 
+                                    showScanner = true
                                 } else {
-                                    scannerMode = ScannerMode.QR
-                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                    launcher.launch(Manifest.permission.CAMERA)
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), 
-                                contentColor = MaterialTheme.colorScheme.primary
-                            )
-                        ) {
-                            Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Quét QR", fontWeight = FontWeight.Bold)
+                            }
+                            ActionMiniCard(Icons.Default.QrCode, "Mã QR của tôi", "Hiển thị để chia sẻ", Modifier.weight(1f)) { 
+                                showQRDialog = true 
+                            }
                         }
 
-                        Button(
-                            onClick = { showQRDialog = true },
-                            modifier = Modifier.fillMaxWidth().height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        // AI BANNER
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF06332D))
                         ) {
-                            Icon(Icons.Default.QrCode, null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Text("Mã QR của tôi", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f)) {
+                                    Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.padding(10.dp), tint = EmeraldSecondary)
+                                }
+                                Spacer(Modifier.width(16.dp))
+                                Column {
+                                    Text("AI Follow-up sẵn sàng", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text("3 email cá nhân hóa đang chờ bạn...", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+                                }
+                            }
+                        }
+
+                        // ACTIVITY
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                                Text("Hoạt động thẻ", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+                                Text("CHI TIẾT", color = EmeraldSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            ) {
+                                Row(modifier = Modifier.padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    StatItem("124", "Lượt xem")
+                                    StatItem("32", "Lưu liên hệ")
+                                    StatItem("85%", "Tương tác")
+                                }
+                            }
                         }
                     }
                 }
@@ -300,33 +234,15 @@ fun CardScreen(cardViewModel: CardViewModel) {
                             try {
                                 val json = org.json.JSONObject(result)
                                 if (json.optString("type") == "APP_CONTACT") {
-                                    val contact = SmartContactItem(
-                                        name = json.optString("n").uppercase(),
-                                        email = json.optString("e"),
-                                        phone = json.optString("p"),
-                                        dob = json.optString("d"),
-                                        jobTitle = json.optString("j"),
-                                        company = json.optString("c"),
-                                        address = json.optString("a")
-                                    )
+                                    val contact = SmartContactItem(name = json.optString("n").uppercase(), email = json.optString("e"), phone = json.optString("p"), dob = json.optString("d"), jobTitle = json.optString("j"), company = json.optString("c"), address = json.optString("a"))
                                     cardViewModel.addContact(contact)
                                     Toast.makeText(context, "Đã lưu ${contact.name}!", Toast.LENGTH_LONG).show()
                                 }
                             } catch (e: Exception) { }
                         },
-                        onTextScanned = { contact ->
-                            cardViewModel.addContact(contact)
-                            showScanner = false
-                            Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show()
-                        }
+                        onTextScanned = { contact -> cardViewModel.addContact(contact); showScanner = false; Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show() }
                     )
-                    IconButton(
-                        onClick = { showScanner = false }, 
-                        modifier = Modifier
-                            .statusBarsPadding()
-                            .padding(16.dp)
-                            .align(Alignment.TopEnd)
-                    ) {
+                    IconButton(onClick = { showScanner = false }, modifier = Modifier.statusBarsPadding().padding(16.dp).align(Alignment.TopEnd)) {
                         Icon(Icons.Default.Close, null, tint = Color.White)
                     }
                 }
@@ -337,40 +253,56 @@ fun CardScreen(cardViewModel: CardViewModel) {
     if (showQRDialog) {
         val shareData = userData.toShareJson()
         val qrBitmap = remember(shareData) { QRCodeHelper.generateQRCodeBitmap(shareData, 500) }
-
         AlertDialog(
             onDismissRequest = { showQRDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Mã QR của tôi", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
+            title = { Text("Mã QR của tôi", fontWeight = FontWeight.Bold) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (qrBitmap != null) {
-                        Image(bitmap = qrBitmap, null, modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp))
-                    }
+                    if (qrBitmap != null) Image(bitmap = qrBitmap, null, modifier = Modifier.size(220.dp).padding(8.dp))
                     Spacer(Modifier.height(16.dp))
-                    Text("Đưa mã này cho đối tác để họ quét nhanh.", fontSize = 12.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    Text("Đưa mã này cho đối tác để họ quét nhanh.", fontSize = 12.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                 }
             },
-            confirmButton = { Button(onClick = { showQRDialog = false }) { Text("Đóng") } }
+            confirmButton = { Button(onClick = { showQRDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) { Text("Đóng") } }
         )
     }
 }
 
 @Composable
-fun ContactHorizontalChip(icon: ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
+fun CardInfoRow(icon: ImageVector, text: String) {
+    if (text.isBlank()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = EmeraldSecondary, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+    }
+}
+
+@Composable
+fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Card(
-        modifier = modifier, 
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), 
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        modifier = modifier.height(130.dp).clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Surface(modifier = Modifier.size(36.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.1f)) {
+                Icon(icon, null, modifier = Modifier.padding(8.dp), tint = EmeraldSecondary)
+            }
             Column {
-                Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                Text(value.ifBlank { "---" }, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                Text(sub, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), lineHeight = 14.sp)
             }
         }
+    }
+}
+
+@Composable
+fun StatItem(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
     }
 }

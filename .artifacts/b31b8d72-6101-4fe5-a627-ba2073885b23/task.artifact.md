@@ -1,0 +1,6 @@
+- [x] Tạo file `EmeraldTheme.kt` định nghĩa bảng màu và hình dạng.
+- [ ] Cập nhật `MainActivity.kt` sử dụng `EmeraldTheme` và style lại Bottom Navigation.
+- [ ] Cập nhật `CardCompose.kt` với Gradient và layout mới.
+- [ ] Cập nhật `ContactsCompose.kt` với giao diện phẳng và thanh search mới.
+- [ ] Cập nhật `ScannerCompose.kt` với màu Emerald.
+- [ ] Cập nhật `themes.xml` sang Material 3 NoActionBar.

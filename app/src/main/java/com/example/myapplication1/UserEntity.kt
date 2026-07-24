@@ -12,12 +12,13 @@ data class UserEntity(
     val name: String,
     val phone: String,
     val email: String = "",
+    val dob: String = "",
     val jobTitle: String,
     val company: String = "",
     val location: String,
     val interests: List<String> = emptyList(),
     val isSavedByUser: Boolean = false,
-    val tfidfVector: FloatArray? = null
+    val tfidfVector: List<Float>? = null
 )
 
 class Converters {
@@ -33,12 +34,13 @@ class Converters {
     }
 
     @TypeConverter
-    fun fromFloatArrayToString(array: FloatArray?): String? {
-        return Gson().toJson(array)
+    fun fromFloatListToString(list: List<Float>?): String? {
+        return Gson().toJson(list)
     }
 
     @TypeConverter
-    fun fromStringToFloatArray(value: String?): FloatArray? {
-        return Gson().fromJson(value, FloatArray::class.java)
+    fun fromStringToFloatList(value: String?): List<Float>? {
+        val listType = object : TypeToken<List<Float>>() {}.type
+        return Gson().fromJson(value, listType)
     }
 }
