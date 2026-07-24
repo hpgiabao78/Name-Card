@@ -25,6 +25,7 @@ import io.github.alexzhirkevich.qrose.toImageBitmap
 // ==========================================
 // 1. DỊCH VỤ XUẤT THẺ DANH BÀ VCF (VCARD HELPER)
 // ==========================================
+@Suppress("unused")
 object VCardHelper {
     
     // Tạo cấu trúc vCard 3.0 tiêu chuẩn
@@ -57,7 +58,7 @@ object VCardHelper {
             // Gán các tài khoản mạng xã hội động
             user.customLinks.forEach { link ->
                 // Ánh xạ thành URL ghi chú cho các trình đọc danh bạ gốc dễ diễn giải
-                append("URL;TYPE=").append(link.platform.uppercase()).append(":").append(link.value).append("\n")
+                append("URL:").append(link).append("\n")
             }
 
             append("END:VCARD")
@@ -65,6 +66,7 @@ object VCardHelper {
     }
 
     // Gửi vCard an toàn thông qua FileProvider chia sẻ rộng rãi
+    @Suppress("MemberVisibilityCanBePrivate")
     fun shareVCard(context: Context, user: UserData) {
         try {
             val vCardContent = generateVCardString(user)
@@ -110,6 +112,7 @@ object QRCodeHelper {
     }
 
     // Lưu mã QR trực tiếp vào thư viện thiết bị an toàn bảo mật
+    @Suppress("MemberVisibilityCanBePrivate")
     fun saveQRCodeToGallery(context: Context, imgbitmap: ImageBitmap): Boolean {
         val filename = "TAP_CARD_QR_${System.currentTimeMillis()}.png"
         var fos: OutputStream? = null

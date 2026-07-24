@@ -1,5 +1,7 @@
 package com.example.myapplication1
 
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,8 +29,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
 import com.facebook.CallbackManager
-import androidx.compose.runtime.getValue
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.Profile
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 
 // ==========================================
@@ -114,4 +126,78 @@ fun LoginScreen(
             }
         }
     }
+}
+
+// ==========================================
+// 9. LOGIN UTILS (THỰC THI GOOGLE & FACEBOOK)
+// ==========================================
+fun performGoogleLogin(
+    context: android.content.Context,
+    credentialManager: CredentialManager,
+    coroutineScope: CoroutineScope,
+    onResult: (UserData) -> Unit
+) {
+    // Thay bằng Server Client ID từ Google Cloud Console
+    val googleIdOption = GetGoogleIdOption.Builder()
+        .setFilterByAuthorizedAccounts(false)
+        .setServerClientId("YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com")
+        .build()
+
+    val request = GetCredentialRequest.Builder()
+        .addCredentialOption(googleIdOption)
+        .build()
+
+    coroutineScope.launch {
+        try {
+            val result = credentialManager.getCredential(
+                context = context,
+                request = request
+            )
+            val credential = result.credential
+            if (credential is GoogleIdTokenCredential) {
+                val user = UserData(
+                    id = credential.id,
+                    name = credential.displayName ?: "Người dùng Google",
+                    email = credential.id,
+                    photoUrl = credential.profilePictureUri?.toString(),
+                    provider = "Google"
+                )
+                onResult(user)
+            }
+        } catch (e: GetCredentialException) {
+            Log.e("Login", "Google Error: ${e.message}")
+            Toast.makeText(context, "Đăng nhập Google thất bại", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+fun performFacebookLogin(
+    activity: ComponentActivity,
+    callbackManager: CallbackManager,
+    onResult: (UserData) -> Unit
+) {
+    LoginManager.getInstance().registerCallback(callbackManager, object : FacebookCallback<LoginResult> {
+        override fun onSuccess(result: LoginResult) {
+            val profile = Profile.getCurrentProfile()
+            val user = UserData(
+                id = result.accessToken.userId,
+                name = profile?.name ?: "Người dùng Facebook",
+                email = result.accessToken.userId,
+                photoUrl = profile?.getProfilePictureUri(200, 200)?.toString(),
+                provider = "Facebook"
+            )
+            onResult(user)
+        }
+
+        override fun onCancel() {
+            Log.d("Login", "Facebook Login Canceled")
+        }
+
+        override fun onError(error: FacebookException) {
+            Log.e("Login", "Facebook Error: ${error.message}")
+            Toast.makeText(activity, "Đăng nhập Facebook thất bại", Toast.LENGTH_SHORT).show()
+        }
+    })
+
+    LoginManager.getInstance().logInWithReadPermissions(activity, listOf("public_profile", "email"))
 }

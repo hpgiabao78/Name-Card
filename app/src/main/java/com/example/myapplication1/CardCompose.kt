@@ -1,6 +1,5 @@
 package com.example.myapplication1
 
-import android.graphics.Paint
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -33,63 +32,42 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
 import coil.compose.AsyncImage
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.example.myapplication1.utils.QRCodeHelper
 import com.example.myapplication1.utils.VCardHelper
-
 
 @Composable
 fun CardScreen(cardViewModel: CardViewModel) {
     val context = LocalContext.current
     val userData by cardViewModel.userState.collectAsState()
+    val isDark by cardViewModel.isDarkMode.collectAsState()
 
-    // Quản lý trạng thái Chỉnh sửa (Edit Mode)
     var isEditMode by remember { mutableStateOf(false) }
-
-    // Quản lý hội thoại Xuất Thẻ (Export Dialog)
-    var showExportMenu by remember { mutableStateOf(false) }
+    var showScanner by remember { mutableStateOf(false) }
+    var scannerMode by remember { mutableStateOf(ScannerMode.QR) }
     var showQRDialog by remember { mutableStateOf(false) }
 
-    // Địa điểm chứa dữ liệu tạm thời khi ĐANG EDIT thông tin
     var editName by remember { mutableStateOf(userData.name) }
     var editJobTitle by remember { mutableStateOf(userData.jobTitle) }
     var editCompany by remember { mutableStateOf(userData.company) }
@@ -99,11 +77,8 @@ fun CardScreen(cardViewModel: CardViewModel) {
     var editAddress by remember { mutableStateOf(userData.address) }
     var editCCCD by remember { mutableStateOf(userData.cccd) }
     var editDob by remember { mutableStateOf(userData.dob) }
-
-    // Danh sách liên kết xã hội động (Zalo, Facebook, LinkedIn...)
     var editLinks by remember { mutableStateOf(userData.customLinks) }
 
-    // Đồng bộ lại dữ liệu khi userData thay đổi
     LaunchedEffect(userData, isEditMode) {
         if (!isEditMode) {
             editName = userData.name
@@ -119,763 +94,252 @@ fun CardScreen(cardViewModel: CardViewModel) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header chào mừng
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Thông tin cá nhân,", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        userData.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                    Text(userData.name.firstOrNull()?.toString()?.uppercase() ?: "U", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
-
-                // Nút Chuyển đổi giữa Xem / Sửa
-                IconButton(
-                    onClick = { isEditMode = !isEditMode },
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = if (isEditMode) Color(0xFFC8E6C9) else Color(0xFFE0E0E0)
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (isEditMode) Icons.Default.Close else Icons.Default.Edit,
-                        contentDescription = "Chuyển độ chế độ",
-                        tint = if (isEditMode) Color(0xFF2E7D32) else Color.DarkGray
-                    )
+                Spacer(Modifier.width(12.dp))
+                Text("Chào mừng,", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Spacer(Modifier.width(4.dp))
+                Text(userData.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { isEditMode = !isEditMode }) { 
+                    Icon(if (isEditMode) Icons.Default.Close else Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary) 
+                }
+                IconButton(onClick = { cardViewModel.toggleDarkMode() }) { 
+                    Icon(if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode, null, tint = MaterialTheme.colorScheme.primary) 
                 }
             }
-
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
             AnimatedContent(
                 targetState = isEditMode,
-                transitionSpec = {
-                    fadeIn() togetherWith fadeOut()
-                },
-                label = "CardScreenTransition"
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "EditModeTransition"
             ) { targetEditMode ->
                 if (targetEditMode) {
-                    // ----------------------------------------
-                    // CHẾ ĐỘ CHỈNH SỬA DỮ LIỆU (EDIT MODE)
-                    // ----------------------------------------
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Tùy chỉnh thông tin thẻ danh thiếp",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2E7D32)
-                        )
-
-                        var nameError by remember { mutableStateOf(false) }
-                        var emailError by remember { mutableStateOf(false) }
-
+                    // --- FORM CHỈNH SỬA ---
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Tùy chỉnh thông tin thẻ", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
                         OutlinedTextField(
-                            value = editName,
-                            onValueChange = {
-                                editName = it
-                                nameError = it.isBlank()
-                            },
-                            label = { Text("Họ và tên *") },
-                            isError = nameError,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (nameError) {
-                            Text(
-                                "Họ và tên không được để trống",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-
-                        OutlinedTextField(
-                            value = editJobTitle,
-                            onValueChange = { editJobTitle = it },
-                            label = { Text("Chức vụ / Công việc") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = editCompany,
-                            onValueChange = { editCompany = it },
-                            label = { Text("Tên Công ty") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = editBio,
-                            onValueChange = { editBio = it },
-                            label = { Text("Giới thiệu bản thân (Bio)") },
+                            value = editName, 
+                            onValueChange = { editName = it }, 
+                            label = { Text("Họ tên") }, 
                             modifier = Modifier.fillMaxWidth(),
-                            minLines = 2
+                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = MaterialTheme.colorScheme.outline)
                         )
-
-                        OutlinedTextField(
-                            value = editPhone,
-                            onValueChange = { editPhone = it },
-                            label = { Text("Số điện thoại") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = editEmail,
-                            onValueChange = {
-                                editEmail = it
-                                emailError =
-                                    it.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(
-                                        it
-                                    ).matches()
-                            },
-                            label = { Text("Email liên lạc") },
-                            isError = emailError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (emailError) {
-                            Text(
-                                "Định dạng Email không hợp lệ",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-
-                        OutlinedTextField(
-                            value = editCCCD,
-                            onValueChange = { editCCCD = it },
-                            label = { Text("Số CCCD") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = editDob,
-                            onValueChange = { editDob = it },
-                            label = { Text("Ngày sinh (dd/mm/yyyy)") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = editAddress,
-                            onValueChange = { editAddress = it },
-                            label = { Text("Địa chỉ") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // --- 2.2 DYNAMIC FIELD LIST MANAGEMENT ---
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                "Liên kết mạng xã hội / Liên hệ thêm",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            TextButton(
-                                onClick = {
-                                    editLinks = editLinks + CustomContactLink()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Thêm mạng xã hội", color = Color(0xFF2E7D32))
-                            }
-                        }
-
-                        if (editLinks.isEmpty()) {
-                            Text(
-                                "Chưa có liên kết mxh nào. Bấm nút phía trên để thêm.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
-                            )
-                        }
-
-                        editLinks.forEachIndexed { index, link ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                // Chọn Platform Dropdown-like (Giả mạo bằng Click hiển thị đơn giản trong Compose)
-                                var showMenuPlatform by remember { mutableStateOf(false) }
-                                Box(modifier = Modifier.width(110.dp)) {
-                                    OutlinedButton(
-                                        onClick = { showMenuPlatform = true },
-                                        contentPadding = PaddingValues(horizontal = 8.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            link.platform,
-                                            fontSize = 12.sp,
-                                            color = Color.DarkGray
-                                        )
-                                        Icon(
-                                            Icons.Default.ArrowDropDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = showMenuPlatform,
-                                        onDismissRequest = { showMenuPlatform = false }) {
-                                        listOf(
-                                            "Zalo",
-                                            "Facebook",
-                                            "LinkedIn",
-                                            "Phone",
-                                            "Email",
-                                            "Website",
-                                            "Custom"
-                                        ).forEach { platform ->
-                                            DropdownMenuItem(
-                                                text = { Text(platform) },
-                                                onClick = {
-                                                    editLinks = editLinks.toMutableList().apply {
-                                                        this[index] = link.copy(platform = platform)
-                                                    }
-                                                    showMenuPlatform = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Ô nhập thông tin của liên kết
-                                OutlinedTextField(
-                                    value = link.value,
-                                    onValueChange = { newVal ->
-                                        editLinks = editLinks.toMutableList().apply {
-                                            this[index] = link.copy(value = newVal)
-                                        }
-                                    },
-                                    placeholder = { Text("Link liên kết hoặc SĐT...") },
-                                    modifier = Modifier.weight(1f),
-                                    textStyle = LocalTextStyle.current.copy(fontSize = 13.sp)
-                                )
-
-                                // Nút Thùng Rác để Xóa liên kết động
-                                IconButton(
-                                    onClick = {
-                                        editLinks = editLinks.toMutableList().apply {
-                                            removeAt(index)
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = "Xóa trường",
-                                        tint = Color(0xFFD32F2F)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Nút Hành Động Kết Thúc Edit
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedButton(
-                                onClick = { isEditMode = false }, // HỦY
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Hủy bỏ", color = Color.DarkGray)
-                            }
-
-                            Button(
-                                onClick = {
-                                    if (editName.isBlank()) {
-                                        nameError = true
-                                        Toast.makeText(
-                                            context,
-                                            "Vui lòng nhập họ tên",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@Button
-                                    }
-                                    if (editEmail.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(
-                                            editEmail
-                                        ).matches()
-                                    ) {
-                                        emailError = true
-                                        Toast.makeText(
-                                            context,
-                                            "Vui lòng nhập đúng định dạng email",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@Button
-                                    }
-
-                                    // Thực hiện LƯU THÔNG TIN
-                                    val updatedUser = userData.copy(
-                                        name = editName,
-                                        jobTitle = editJobTitle,
-                                        company = editCompany,
-                                        bio = editBio,
-                                        phoneNumber = editPhone,
-                                        email = editEmail,
-                                        address = editAddress,
-                                        cccd = editCCCD,
-                                        dob = editDob,
-                                        customLinks = editLinks.filter { it.value.isNotBlank() }
-                                    )
-                                    cardViewModel.updateProfile(updatedUser)
-                                    Toast.makeText(
-                                        context,
-                                        "Đã lưu thông tin danh thiếp!",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    isEditMode = false
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(
-                                        0xFF2E7D32
-                                    )
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Lưu thay đổi", color = Color.White)
-                            }
-                        }
-                    }
-                } else {
-                    // ----------------------------------------
-                    // CHẾ ĐỘ XEM THẺ (PREVIEW/XEM CARD CHI TIẾT)
-                    // ----------------------------------------
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // Thẩm mỹ của Danh Danh Thiếp Đồ Họa Thông Minh TAP CARD
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(230.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2630)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp)
-                            ) {
-                                // Background trang trí
-                                Box(
-                                    modifier = Modifier
-                                        .size(150.dp)
-                                        .background(Color(0x06FFFFFF), CircleShape)
-                                        .align(Alignment.BottomEnd)
-                                        .offset(x = 60.dp, y = 60.dp)
-                                )
-
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            "TAP CARD PRO",
-                                            color = Color(0xFF81C784),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 1.5.sp
-                                        )
-                                        Icon(
-                                            imageVector = Icons.Default.Nfc,
-                                            contentDescription = "Chíp NFC",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-
-                                    Column {
-                                        Text(
-                                            text = userData.name.uppercase(),
-                                            color = Color.White,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.5.sp
-                                        )
-                                        if (userData.jobTitle.isNotEmpty() || userData.company.isNotEmpty()) {
-                                            Text(
-                                                text = "${userData.jobTitle} ${if (userData.company.isNotEmpty()) "@ " + userData.company else ""}",
-                                                color = Color.LightGray,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                modifier = Modifier.padding(top = 2.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Bottom
-                                    ) {
-                                        if (userData.email.isNotEmpty()) {
-                                            Text(
-                                                text = userData.email,
-                                                color = Color.Gray,
-                                                fontSize = 12.sp,
-                                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                                            )
-                                        } else {
-                                            Text(
-                                                "danh_thiep.vcf",
-                                                color = Color.DarkGray,
-                                                fontSize = 11.sp
-                                            )
-                                        }
-
-                                        Text(
-                                            text = "SMART CARD",
-                                            color = Color.White.copy(alpha = 0.3f),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Phần Bio thông tin tóm lược
-                        if (userData.bio.isNotEmpty()) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F5F9))
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Text(
-                                        "Lời giới thiệu",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = Color.Gray
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(userData.bio, fontSize = 14.sp, color = Color.DarkGray)
-                                }
-                            }
-                        }
-
-                        // Danh sách chip liên lạc của người dùng
-                        Text(
-                            "Thông tin liên hệ & Mạng xã hội",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-
-                        FlowLayoutWrapper {
-                            // Chip SĐT
-                            if (userData.phoneNumber.isNotEmpty()) {
-                                ContactVerticalChip(
-                                    icon = Icons.Default.Phone,
-                                    label = "Điện thoại",
-                                    value = userData.phoneNumber
-                                )
-                            }
-                            // Chip Email
-                            if (userData.email.isNotEmpty()) {
-                                ContactVerticalChip(
-                                    icon = Icons.Default.Email,
-                                    label = "Email",
-                                    value = userData.email
-                                )
-                            }
-                            // Chip Địa chỉ
-                            if (userData.address.isNotEmpty()) {
-                                ContactVerticalChip(
-                                    icon = Icons.Default.LocationOn,
-                                    label = "Địa chỉ",
-                                    value = userData.address
-                                )
-                            }
-                            // CCCD
-                            if (userData.cccd.isNotEmpty()) {
-                                ContactVerticalChip(
-                                    icon = Icons.Default.Badge,
-                                    label = "CCCD",
-                                    value = userData.cccd
-                                )
-                            }
-
-                            // Các mạng xã hội động được tải lên
-                            userData.customLinks.forEach { link ->
-                                val icon = when (link.platform.lowercase()) {
-                                    "facebook" -> Icons.Default.Facebook
-                                    "linkedin" -> Icons.Default.Link
-                                    "zalo" -> Icons.Default.ChatBubble
-                                    "phone" -> Icons.Default.Phone
-                                    "email" -> Icons.Default.Email
-                                    else -> Icons.Default.Language
-                                }
-                                ContactVerticalChip(
-                                    icon = icon,
-                                    label = link.platform,
-                                    value = link.value
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // NÚT PHƯƠNG THỨC XUẤT THẺ RA NGOÀI (VIEW & EXPORT)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Button(
-                                onClick = { showExportMenu = true },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(
-                                        0xFF2E7D32
-                                    )
-                                )
-
-                            ) {
-                                Icon(
-                                    Icons.Default.IosShare,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Xem & Xuất Thẻ")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Modal hiển thị các Option Xuất Bản (Export Options BottomSheet / Dialog)
-    if (showExportMenu) {
-        Dialog(
-            onDismissRequest = { showExportMenu = false })
-        {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Sao chép dữ liệu, in ấn mã QR cá nhân hoặc tải file danh bạ tiêu chuẩn về điện thoại để truyền tải không chạm.",
-                        modifier = Modifier.wrapContentSize(),
-                        textAlign = TextAlign.Center
-                    )
-
-                    HorizontalDivider()
-
-//                     Option 1: Xuất file VCF
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                indication = LocalIndication.current,
-                                interactionSource = MutableInteractionSource()
-                            ) {
-                                showExportMenu = false
-                                // Triển khai helper xuất file danh bạ VCF an toàn qua FileProvider
-                                VCardHelper.shareVCard(context, userData)
-                            }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(Color(0xFFE8F5E9), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.FileDownload,
-                                contentDescription = null,
-                                tint = Color(0xFF2E7D32)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text("Tải Danh Thiếp (File VCF)", fontWeight = FontWeight.Bold)
-                            Text(
-                                "Lưu trữ trực tiếp vào danh bạ danh bạ gốc",
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-                    }
-
-                    //Option 2: Hiển thị QR Code
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                indication = LocalIndication.current,
-                                interactionSource = MutableInteractionSource()
-                            ) {
-                                showExportMenu = false
-                                showQRDialog = true
-                            }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(Color(0xFFE3F2FD), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.QrCodeScanner,
-                                contentDescription = null,
-                                tint = Color(0xFF1976D2)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text("Xem Mã QR Danh Thiếp", fontWeight = FontWeight.Bold)
-                            Text(
-                                "Quét mã tức thì bằng thiết bị khác",
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
+                        OutlinedTextField(value = editJobTitle, onValueChange = { editJobTitle = it }, label = { Text("Công việc") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editCompany, onValueChange = { editCompany = it }, label = { Text("Công ty") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editBio, onValueChange = { editBio = it }, label = { Text("Giới thiệu") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        OutlinedTextField(value = editPhone, onValueChange = { editPhone = it }, label = { Text("SĐT") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                        OutlinedTextField(value = editEmail, onValueChange = { editEmail = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editAddress, onValueChange = { editAddress = it }, label = { Text("Địa chỉ") }, modifier = Modifier.fillMaxWidth())
+                        
                         Button(
                             onClick = {
-                                showExportMenu = false; showQRDialog = false
+                                val updatedUser = userData.copy(
+                                    name = editName, jobTitle = editJobTitle, company = editCompany,
+                                    bio = editBio, phoneNumber = editPhone, email = editEmail,
+                                    address = editAddress, customLinks = editLinks
+                                )
+                                cardViewModel.updateProfile(updatedUser)
+                                isEditMode = false
+                                Toast.makeText(context, "Đã lưu thay đổi!", Toast.LENGTH_SHORT).show()
                             },
-                            Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(Color(0xFF2E7D32))
-                        ) { Text("Đóng") }
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) { Text("Lưu thay đổi") }
+                    }
+                } else {
+                    // --- GIAO DIỆN XEM THẺ ---
+                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Spacer(Modifier.height(8.dp))
+                        // TAP CARD PRO CARD
+                        Card(
+                            modifier = Modifier.fillMaxWidth().height(220.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("TAP CARD PRO", color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                                        Icon(Icons.Default.QrCode, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                                    }
+                                    Column {
+                                        Text(userData.name.uppercase(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                        Text("${userData.jobTitle} @ ${userData.company}", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                    }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(userData.email, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f), fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                                        Text("SMART CARD", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.4f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+
+                        // LỜI GIỚI THIỆU
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.ChatBubbleOutline, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Lời giới thiệu", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                                Text(userData.bio.ifBlank { "Chưa có lời giới thiệu." }, modifier = Modifier.padding(16.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), lineHeight = 20.sp)
+                            }
+                        }
+
+                        // THÔNG TIN LIÊN HỆ
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Thông tin liên hệ & Mạng xã hội", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                ContactHorizontalChip(icon = Icons.Default.Phone, label = "Điện thoại", value = userData.phoneNumber, modifier = Modifier.weight(1f))
+                                ContactHorizontalChip(icon = Icons.Default.Email, label = "Email", value = userData.email, modifier = Modifier.weight(1f))
+                            }
+                            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(modifier = Modifier.size(40.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)) {
+                                        Icon(Icons.Default.LocationOn, null, modifier = Modifier.padding(10.dp), tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Spacer(Modifier.width(16.dp))
+                                    Column {
+                                        Text("Địa chỉ", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                        Text(userData.address.ifBlank { "Chưa cập nhật địa chỉ" }, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+
+                        // ACTION BUTTONS
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = { scannerMode = ScannerMode.QR; showScanner = true },
+                                modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), contentColor = MaterialTheme.colorScheme.primary)
+                            ) {
+                                Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Quét QR", fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { scannerMode = ScannerMode.OCR; showScanner = true },
+                                modifier = Modifier.weight(1f).height(50.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                            ) {
+                                Icon(Icons.Default.Badge, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Quét Thẻ", fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        Button(
+                            onClick = { showQRDialog = true },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Icon(Icons.Default.QrCode, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text("Mã QR của tôi", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-
-
+            Spacer(Modifier.height(40.dp))
         }
     }
 
-    // Dialog Hiển thị QR Code kèm nút download lưu gallery ảnh
-    if (showQRDialog) {
-        val qrContent = VCardHelper.generateVCardString(userData)
-        val qrBitmap = remember(qrContent) {
-            QRCodeHelper.generateQRCodeBitmap(qrContent, 500)
+    if (showScanner) {
+        Dialog(onDismissRequest = { showScanner = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    SmartScannerView(
+                        mode = scannerMode,
+                        onCodeScanned = { result ->
+                            showScanner = false
+                            try {
+                                val json = org.json.JSONObject(result)
+                                if (json.optString("type") == "APP_CONTACT") {
+                                    val contact = SmartContactItem(
+                                        name = json.optString("n").uppercase(),
+                                        email = json.optString("e"),
+                                        phone = json.optString("p"),
+                                        dob = json.optString("d"),
+                                        jobTitle = json.optString("j"),
+                                        company = json.optString("c"),
+                                        address = json.optString("a")
+                                    )
+                                    cardViewModel.addContact(contact)
+                                    Toast.makeText(context, "Đã lưu ${contact.name}!", Toast.LENGTH_LONG).show()
+                                }
+                            } catch (e: Exception) { }
+                        },
+                        onTextScanned = { contact ->
+                            cardViewModel.addContact(contact)
+                            showScanner = false
+                            Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                    IconButton(onClick = { showScanner = false }, modifier = Modifier.padding(16.dp).align(Alignment.TopEnd)) {
+                        Icon(Icons.Default.Close, null, tint = Color.White)
+                    }
+                }
+            }
         }
+    }
+
+    if (showQRDialog) {
+        val shareData = userData.toShareJson()
+        val qrBitmap = remember(shareData) { QRCodeHelper.generateQRCodeBitmap(shareData, 500) }
 
         AlertDialog(
             onDismissRequest = { showQRDialog = false },
-            title = {
-                Text(
-                    "Mã QR của bạn",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Mã QR của tôi", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
             text = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        "Quét mã dưới đây để chia sẻ thông tin của bạn.",
-                        fontSize = 13.sp,
-                        color = Color.Gray
-                    )
-
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (qrBitmap != null) {
-                        Image(
-                            qrBitmap,
-                            contentDescription = "QR Code của bạn",
-                            modifier = Modifier
-                                .size(180.dp)
-                                .background(Color.White, RoundedCornerShape(8.dp))
-                                .padding(8.dp),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(180.dp)
-                                .background(Color.LightGray, RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Không thể tạo QR Code", color = Color.DarkGray)
-                        }
+                        Image(bitmap = qrBitmap, null, modifier = Modifier.size(220.dp).background(Color.White).padding(8.dp))
                     }
-
-//                    Text(
-//                        text = qrContent,
-//                        fontSize = 11.sp,
-//                        color = Color(0xFF2E7D32),
-//                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-//                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text("Đưa mã này cho đối tác để họ quét nhanh.", fontSize = 12.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 }
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        qrBitmap?.let {
-                            val saved = QRCodeHelper.saveQRCodeToGallery(context, it)
-                            if (saved) {
-                                Toast.makeText(
-                                    context,
-                                    "Đã lưu mã QR vào Thư viện thư mục ảnh!",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                Toast.makeText(context, "Không thể lưu mã QR", Toast.LENGTH_SHORT)
-                                    .show()
-                            }
-                        }
-                        showQRDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
-                ) {
-                    Icon(
-                        Icons.Default.Save,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Tải hình ảnh QR", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQRDialog = false }) {
-                    Text(
-                        "Đóng",
-                        color = Color.DarkGray
-                    )
-                }
-            }
+            confirmButton = { Button(onClick = { showQRDialog = false }) { Text("Đóng") } }
         )
+    }
+}
+
+@Composable
+fun ContactHorizontalChip(icon: ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier, 
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), 
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(value.ifBlank { "---" }, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }
