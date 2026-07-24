@@ -37,10 +37,10 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
     val syncRecommendedUsers = _syncRecommendedUsers.asStateFlow()
 
     val contacts = combine(_savedContacts, _jsonContacts, _searchQuery) { saved, json, query ->
-        val all = (saved + json).distinctBy { it.id }
         if (query.isBlank()) {
-            all.sortedBy { it.name }
+            saved.sortedBy { it.name }
         } else {
+            val all = (saved + json).distinctBy { it.id }
             all.filter {
                 it.name.contains(query, ignoreCase = true) ||
                 it.jobTitle.contains(query, ignoreCase = true) ||
@@ -90,12 +90,34 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
         if (users.isEmpty()) return
         withContext(Dispatchers.Default) {
             try {
-                val recommendations = SmartSuggestionEngine.getTopSuggestions(profile.getAiVector(), users)
-                    .map { it.first }
+                // Requirement 4: Sample current user for recommendation context
+                val currentUserCard = UserCard(
+                    name = profile.name.ifBlank { "Nguyễn Khánh Duy" },
+                    phone = profile.phoneNumber,
+                    email = profile.email.ifBlank { "duy.ai@example.com" },
+                    jobTitle = profile.jobTitle,
+                    company = profile.company,
+                    location = profile.address,
+                    tfidfVector = getVectorForJob(profile.jobTitle)
+                )
+
+                val recommendations = SmartSuggestionEngine.getTopSuggestions(currentUserCard, users)
                 _syncRecommendedUsers.value = recommendations
             } catch (e: Exception) {
                 Log.e("CardViewModel", "Recs failed", e)
             }
+        }
+    }
+
+    private fun getVectorForJob(job: String): List<Float> {
+        return when (job.lowercase().trim()) {
+            "sinh viên" -> listOf(0.2f, 0.2f, 0.2f, 0.2f, 0.2f)
+            "nhân viên kinh doanh", "marketing" -> listOf(1.0f, 0.0f, 0.0f, 0.0f, 0.0f)
+            "kế toán" -> listOf(0.0f, 1.0f, 0.0f, 0.0f, 0.0f)
+            "bác sĩ" -> listOf(0.0f, 0.0f, 1.0f, 0.0f, 0.0f)
+            "kỹ sư", "lập trình viên" -> listOf(0.0f, 0.0f, 0.0f, 1.0f, 0.0f)
+            "giáo viên" -> listOf(0.0f, 0.0f, 0.0f, 0.0f, 1.0f)
+            else -> listOf(0.2f, 0.2f, 0.2f, 0.2f, 0.2f)
         }
     }
 
@@ -152,7 +174,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
             // Sanitize data: Gson can bypass Kotlin's null safety for non-nullable fields
             list?.map { item ->
                 item.copy(
-                    id = item.id ?: UUID.randomUUID().toString(),
+                    id = (item.id ?: "").ifBlank { UUID.randomUUID().toString() }, // Handle both null and blank
                     name = item.name ?: "Người dùng ẩn danh",
                     phone = item.phone ?: "",
                     email = item.email ?: "",

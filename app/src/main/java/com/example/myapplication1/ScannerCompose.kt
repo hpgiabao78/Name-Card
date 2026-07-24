@@ -1,19 +1,30 @@
 package com.example.myapplication1
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -21,31 +32,89 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import androidx.compose.animation.core.*
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.material3.MaterialTheme
+import org.json.JSONObject
+import java.util.UUID
 
 @Composable
 fun ScanScreen(viewModel: CardViewModel) {
-    var scannerMode by remember { mutableStateOf(ScannerMode.QR) }
-    
-    Box(modifier = Modifier.fillMaxSize()) {
-        SmartScannerView(
-            mode = scannerMode,
-            onCodeScanned = { _ ->
-                // Handle QR code (e.g., add contact from URL/JSON)
-            },
-            onTextScanned = { contact ->
-                viewModel.addContact(contact)
-            }
+    val context = LocalContext.current
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
         )
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            hasCameraPermission = granted
+        }
+    )
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) {
+            launcher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (hasCameraPermission) {
+            var scannerMode by remember { mutableStateOf(ScannerMode.QR) }
+            SmartScannerView(
+                mode = scannerMode,
+                onCodeScanned = { result ->
+                    try {
+                        val json = JSONObject(result)
+                        if (json.optString("type") == "APP_CONTACT") {
+                            val contact = SmartContactItem(
+                                name = json.optString("n").uppercase(),
+                                email = json.optString("e"),
+                                phone = json.optString("p"),
+                                dob = json.optString("d"),
+                                jobTitle = json.optString("j"),
+                                company = json.optString("c"),
+                                address = json.optString("a")
+                            )
+                            viewModel.addContact(contact)
+                            Toast.makeText(context, "Đã lưu ${contact.name}!", Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(context, "Mã QR không hợp lệ", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Nội dung: $result", Toast.LENGTH_LONG).show()
+                    }
+                },
+                onTextScanned = { contact ->
+                    viewModel.addContact(contact)
+                    Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show()
+                }
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Ứng dụng cần quyền Camera để quét mã QR", textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) {
+                    Text("Cấp quyền Camera")
+                }
+            }
+        }
     }
 }
 

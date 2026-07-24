@@ -1,31 +1,32 @@
-# Fix Contacts Crash and Improve Data Robustness
+# Khắc phục tính năng Quét QR bằng Camera
 
-The goal is to resolve the persistent crashes in the Contacts screen by ensuring data integrity during deserialization and adding defensive checks in the UI.
+Mục tiêu là sửa lỗi không truy cập được camera để quét QR bằng cách bổ sung cơ chế yêu cầu quyền (Runtime Permission) và hoàn thiện logic xử lý dữ liệu sau khi quét.
 
 ## User Review Required
 
 > [!IMPORTANT]
-> I have identified that the crash is likely caused by `null` values in contact data loaded from storage, which bypasses Kotlin's null safety due to how Gson works. This leads to crashes in `LazyColumn` keys and string operations like `take(1)`.
+> Ứng dụng cần quyền truy cập Camera để hoạt động. Tôi sẽ thêm một thông báo yêu cầu quyền ngay khi bạn mở màn hình Quét. Nếu bạn từ chối, ứng dụng sẽ không thể khởi động camera.
 
 ## Proposed Changes
 
-### Core Logic & Data
-
-#### [MODIFY] [CardViewModel.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/CardViewModel.kt)
-- Update `loadContactsFromPrefs()` to "sanitize" the list after deserialization. This ensures that even if Gson produces objects with null fields, we replace them with safe default values before they reach the UI.
-- Ensure `id` is always unique and non-null for both saved and JSON contacts.
-
 ### UI Components
 
-#### [MODIFY] [ContactsCompose.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/ContactsCompose.kt)
-- Add defensive checks for `contact.name` before calling `take(1)`.
-- Use a safer key generation for the recommendations `LazyRow` to avoid duplicate or null keys.
-- Add basic error handling/logging around intent launches (Dial/Email).
+#### [MODIFY] [ScannerCompose.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/ScannerCompose.kt)
+- **`ScanScreen`**:
+    - Thêm `rememberLauncherForActivityResult` để yêu cầu quyền `Manifest.permission.CAMERA`.
+    - Thêm trạng thái `hasCameraPermission` để theo dõi quyền.
+    - Hiển thị nút "Cấp quyền Camera" hoặc tự động yêu cầu quyền khi vào màn hình.
+    - Bổ sung logic xử lý trong `onCodeScanned`: Nếu quét được mã QR hợp lệ (định dạng liên hệ của ứng dụng), sẽ tự động lưu vào danh bạ và hiện Toast thông báo.
+- **`SmartScannerView`**:
+    - Chỉ khởi tạo `cameraProvider` khi quyền camera đã được cấp.
+
+#### [MODIFY] [CardCompose.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/CardCompose.kt)
+- Thêm kiểm tra quyền Camera tương tự trước khi mở hộp thoại quét QR/Thẻ.
 
 ## Verification Plan
 
-### Automated Tests
-- I will verify the code compiles and the logic in `CardViewModel` handles nulls correctly via manual code review and `analyze_file`.
-
 ### Manual Verification
-- The user should verify that the "Danh bạ" screen no longer crashes when scrolling or opening contact details.
+- Mở tab **Quét**.
+- Kiểm tra xem ứng dụng có hiện hộp thoại yêu cầu quyền Camera của hệ thống không.
+- Sau khi cấp quyền, kiểm tra xem camera preview có hiển thị không.
+- Thử quét một mã QR (có thể dùng chính mã QR từ tab "Thẻ" của máy khác hoặc ảnh mã QR) và xác nhận liên hệ được thêm vào danh bạ thành công.

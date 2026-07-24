@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,11 +95,36 @@ fun CardScreen(cardViewModel: CardViewModel) {
         }
     }
 
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted ->
+            hasCameraPermission = granted
+            if (granted) {
+                showScanner = true
+            } else {
+                Toast.makeText(context, "Cần quyền Camera để quét", Toast.LENGTH_SHORT).show()
+            }
+        }
+    )
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
@@ -224,27 +250,26 @@ fun CardScreen(cardViewModel: CardViewModel) {
                         }
 
                         // ACTION BUTTONS
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(
-                                onClick = { scannerMode = ScannerMode.QR; showScanner = true },
-                                modifier = Modifier.weight(1f).height(50.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), contentColor = MaterialTheme.colorScheme.primary)
-                            ) {
-                                Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Quét QR", fontWeight = FontWeight.Bold)
-                            }
-                            Button(
-                                onClick = { scannerMode = ScannerMode.OCR; showScanner = true },
-                                modifier = Modifier.weight(1f).height(50.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                            ) {
-                                Icon(Icons.Default.Badge, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Quét Thẻ", fontWeight = FontWeight.Bold)
-                            }
+                        Button(
+                            onClick = { 
+                                if (hasCameraPermission) {
+                                    scannerMode = ScannerMode.QR
+                                    showScanner = true 
+                                } else {
+                                    scannerMode = ScannerMode.QR
+                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), 
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Quét QR", fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -264,7 +289,7 @@ fun CardScreen(cardViewModel: CardViewModel) {
         }
     }
 
-    if (showScanner) {
+    if (showScanner && hasCameraPermission) {
         Dialog(onDismissRequest = { showScanner = false }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -295,7 +320,13 @@ fun CardScreen(cardViewModel: CardViewModel) {
                             Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show()
                         }
                     )
-                    IconButton(onClick = { showScanner = false }, modifier = Modifier.padding(16.dp).align(Alignment.TopEnd)) {
+                    IconButton(
+                        onClick = { showScanner = false }, 
+                        modifier = Modifier
+                            .statusBarsPadding()
+                            .padding(16.dp)
+                            .align(Alignment.TopEnd)
+                    ) {
                         Icon(Icons.Default.Close, null, tint = Color.White)
                     }
                 }

@@ -7,10 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -81,9 +85,11 @@ fun ContactsScreen(viewModel: CardViewModel) {
                 if (recommendations.isNotEmpty()) {
                     item {
                         Text(
-                            "Gợi ý cho bạn",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            "Recommended For You",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -99,7 +105,8 @@ fun ContactsScreen(viewModel: CardViewModel) {
                                         email = user.email,
                                         jobTitle = user.jobTitle,
                                         company = user.company,
-                                        address = user.location
+                                        address = user.location,
+                                        dob = user.dob
                                     )
                                 }
                             }
@@ -107,10 +114,11 @@ fun ContactsScreen(viewModel: CardViewModel) {
                     }
                 }
 
-                // Header for All Contacts
+                // Header for Contacts
                 item {
+                    val title = if (searchQuery.isBlank()) "Danh bạ của tôi" else "Kết quả tìm kiếm"
                     Text(
-                        "Tất cả liên hệ (${contacts.size})",
+                        "$title (${contacts.size})",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                     )
@@ -130,7 +138,7 @@ fun ContactsScreen(viewModel: CardViewModel) {
                     }
                 }
 
-                items(contacts, key = { it.id.ifBlank { UUID.randomUUID().toString() } }) { contact ->
+                itemsIndexed(contacts, key = { index, item -> item.id.ifBlank { "no_id_$index" } }) { _, contact ->
                     ContactItem(contact) { selectedContact = contact }
                 }
             }
@@ -140,8 +148,8 @@ fun ContactsScreen(viewModel: CardViewModel) {
     if (showAddDialog) {
         AddContactDialog(
             onDismiss = { showAddDialog = false },
-            onConfirm = { name, phone ->
-                viewModel.addContact(SmartContactItem(name = name, phone = phone))
+            onConfirm = { contact ->
+                viewModel.addContact(contact)
                 showAddDialog = false
             }
         )
@@ -197,17 +205,32 @@ fun SuggestionCard(user: UserCard, onClick: () -> Unit) {
         Column(modifier = Modifier.padding(12.dp)) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Text(user.name.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    user.name.take(1).uppercase(), 
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Text(user.name, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(user.jobTitle, fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+            Spacer(Modifier.height(12.dp))
+            Text(user.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(
+                user.jobTitle, 
+                fontSize = 13.sp, 
+                color = MaterialTheme.colorScheme.primary, 
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
             Text(user.company, fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocationOn, null, modifier = Modifier.size(12.dp), tint = Color.Gray)
+                Spacer(Modifier.width(4.dp))
+                Text(user.location, fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+            }
         }
     }
 }
@@ -240,6 +263,9 @@ fun ContactItem(contact: SmartContactItem, onClick: () -> Unit) {
             if (contact.jobTitle.isNotEmpty()) {
                 Text(contact.jobTitle, fontSize = 14.sp, color = Color.Gray)
             }
+            if (contact.company.isNotEmpty()) {
+                Text(contact.company, fontSize = 14.sp, color = Color.Gray)
+            }
         }
         val context = LocalContext.current
         IconButton(onClick = {
@@ -254,21 +280,46 @@ fun ContactItem(contact: SmartContactItem, onClick: () -> Unit) {
 }
 
 @Composable
-fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (SmartContactItem) -> Unit) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var jobTitle by remember { mutableStateOf("") }
+    var company by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var dob by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Thêm liên hệ mới") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Họ tên") }, singleLine = true)
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Họ tên *") }, singleLine = true)
                 OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Số điện thoại") }, singleLine = true)
+                OutlinedTextField(value = jobTitle, onValueChange = { jobTitle = it }, label = { Text("Nghề nghiệp") }, singleLine = true)
+                OutlinedTextField(value = company, onValueChange = { company = it }, label = { Text("Công ty") }, singleLine = true)
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
+                OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("Địa chỉ") }, singleLine = true)
+                OutlinedTextField(value = dob, onValueChange = { dob = it }, label = { Text("Ngày sinh (DD/MM/YYYY)") }, singleLine = true)
             }
         },
         confirmButton = {
-            Button(onClick = { if (name.isNotBlank()) onConfirm(name, phone) }) {
+            Button(onClick = { 
+                if (name.isNotBlank()) {
+                    onConfirm(SmartContactItem(
+                        name = name,
+                        phone = phone,
+                        jobTitle = jobTitle,
+                        company = company,
+                        email = email,
+                        address = address,
+                        dob = dob
+                    ))
+                }
+            }) {
                 Text("Lưu")
             }
         },
@@ -286,7 +337,9 @@ fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDele
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
@@ -300,8 +353,20 @@ fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDele
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(contact.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                if (contact.jobTitle.isNotEmpty()) Text(contact.jobTitle, color = Color.Gray)
-                if (contact.company.isNotEmpty()) Text(contact.company, color = Color.Gray)
+                
+                Spacer(Modifier.height(24.dp))
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DetailInfoRow(Icons.Default.Phone, "Điện thoại", contact.phone)
+                    DetailInfoRow(Icons.Default.Email, "Email", contact.email)
+                    DetailInfoRow(Icons.Default.Work, "Nghề nghiệp", contact.jobTitle)
+                    DetailInfoRow(Icons.Default.Business, "Công ty", contact.company)
+                    DetailInfoRow(Icons.Default.LocationOn, "Địa chỉ", contact.address)
+                    DetailInfoRow(Icons.Default.Cake, "Ngày sinh", contact.dob)
+                }
 
                 Spacer(Modifier.height(24.dp))
 
@@ -313,9 +378,9 @@ fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDele
                             context.startActivity(Intent(Intent.ACTION_DIAL).apply { data = dialUri })
                         } catch (_: Exception) {}
                     }
-                    DetailActionItem(Icons.Default.Email, "Email") {
-                        if (contact.email.isNotBlank()) {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply { data = "mailto:${contact.email}".toUri() }
+                    DetailActionItem(Icons.Default.Sms, "Tin nhắn") {
+                        if (contact.phone.isNotBlank()) {
+                            val intent = Intent(Intent.ACTION_SENDTO).apply { data = "smsto:${contact.phone}".toUri() }
                             try { context.startActivity(intent) } catch (_: Exception) {}
                         }
                     }
@@ -334,6 +399,28 @@ fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDele
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text("Đóng")
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailInfoRow(icon: ImageVector, label: String, value: String) {
+    if (value.isNotBlank()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon, 
+                contentDescription = null, 
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Text(value, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
