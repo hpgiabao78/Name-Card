@@ -1,6 +1,30 @@
 package com.example.myapplication1
 
 import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * Data model for scan history
+ */
+data class ScanHistoryItem(
+    val id: String = UUID.randomUUID().toString(),
+    val type: String, // "QR" or "OCR"
+    val name: String,
+    val rawContent: String,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+/**
+ * Data model for aggregated activity stats
+ */
+data class CardActivityStats(
+    val cardViews: Int = 1284,
+    val cardViewsTrendPercent: Int = 12,
+    val linkClicks: Int = 452,
+    val contactsSaved: Int = 0,
+    val engagementPercent: Int = 85,
+    val weeklyGrowth: List<Float> = listOf(0.4f, 0.6f, 0.3f, 0.8f, 1f, 0.5f, 0.7f)
+)
 
 /**
  * Data model for authenticated user
@@ -38,18 +62,3 @@ data class UserData(
         }.toString()
     }
 }
-
-/**
- * Data model for contact items in the smart directory
- */
-data class SmartContactItem(
-    val id: String = java.util.UUID.randomUUID().toString(),
-    val name: String,
-    val phone: String,
-    val email: String = "",
-    val jobTitle: String = "",
-    val company: String = "",
-    val address: String = "",
-    val dob: String = "",
-    val photoUrl: String? = null
-)

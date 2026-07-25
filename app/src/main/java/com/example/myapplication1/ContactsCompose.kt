@@ -1,7 +1,9 @@
 package com.example.myapplication1
 
 import android.content.Intent
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,8 +17,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -35,8 +39,13 @@ fun ContactsScreen(viewModel: CardViewModel) {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    var selectedContact by remember { mutableStateOf<SmartContactItem?>(null) }
+    var selectedContact by remember { mutableStateOf<UserCard?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
+
+    // Optimization: Grouping is now remembered to avoid recomputation
+    val groupedContacts = remember(contacts) {
+        contacts.groupBy { it.name.take(1).uppercase() }.toSortedMap()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -157,16 +166,8 @@ fun ContactsScreen(viewModel: CardViewModel) {
                     ) {
                         items(recommendations) { user ->
                             SuggestedMiniItem(user) {
-                                selectedContact = SmartContactItem(
-                                    id = "rec_${user.email}",
-                                    name = user.name,
-                                    phone = user.phone,
-                                    email = user.email,
-                                    jobTitle = user.jobTitle,
-                                    company = user.company,
-                                    address = user.location
-                                )
-                            }
+                        selectedContact = user
+                    }
                         }
                     }
                 }
@@ -192,9 +193,8 @@ fun ContactsScreen(viewModel: CardViewModel) {
             }
 
             // Grouped Contacts A-Z
-            val grouped = contacts.groupBy { it.name.take(1).uppercase() }.toSortedMap()
-            grouped.forEach { (letter, list) ->
-                item {
+            groupedContacts.forEach { (letter, list) ->
+                item(key = "header_$letter", contentType = "HEADER") {
                     Text(
                         letter, 
                         fontSize = 11.sp, 
@@ -203,7 +203,11 @@ fun ContactsScreen(viewModel: CardViewModel) {
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                     )
                 }
-                items(list) { contact ->
+                items(
+                    items = list, 
+                    key = { "${it.id}_${it.email}" }, 
+                    contentType = { "CONTACT" }
+                ) { contact ->
                     ContactRow(contact) { selectedContact = contact }
                 }
             }
@@ -213,8 +217,8 @@ fun ContactsScreen(viewModel: CardViewModel) {
     if (showAddDialog) {
         AddContactDialog(
             onDismiss = { showAddDialog = false },
-            onConfirm = { contact ->
-                viewModel.addContact(contact)
+            onConfirm = { user ->
+                viewModel.addContact(user)
                 showAddDialog = false
             }
         )
@@ -300,7 +304,7 @@ fun SuggestedMiniItem(user: UserCard, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContactRow(contact: SmartContactItem, onClick: () -> Unit) {
+fun ContactRow(contact: UserCard, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -345,7 +349,7 @@ fun ContactRow(contact: SmartContactItem, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDelete: () -> Unit) {
+fun ContactDetailDialog(contact: UserCard, onDismiss: () -> Unit, onDelete: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -386,7 +390,7 @@ fun ContactDetailDialog(contact: SmartContactItem, onDismiss: () -> Unit, onDele
                 DetailItem(Icons.Default.Phone, "Call", contact.phone)
                 DetailItem(Icons.Default.Email, "Email", contact.email)
                 DetailItem(Icons.Default.Business, "Company", contact.company)
-                DetailItem(Icons.Default.LocationOn, "Address", contact.address)
+                DetailItem(Icons.Default.LocationOn, "Address", contact.location)
 
                 Spacer(Modifier.height(32.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -461,28 +465,47 @@ fun DetailItem(icon: ImageVector, label: String, text: String) {
 }
 
 @Composable
-fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (SmartContactItem) -> Unit) {
+fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (UserCard) -> Unit) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var jobTitle by remember { mutableStateOf("") }
     var company by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add New Contact", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = jobTitle, onValueChange = { jobTitle = it }, label = { Text("Job Title") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = company, onValueChange = { company = it }, label = { Text("Company") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Location") }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (name.isNotBlank()) onConfirm(SmartContactItem(name = name, phone = phone, jobTitle = jobTitle, company = company, email = email)) },
+                onClick = { 
+                    if (name.isNotBlank()) {
+                        onConfirm(UserCard(
+                            id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                            name = name, 
+                            phone = phone, 
+                            jobTitle = jobTitle, 
+                            company = company, 
+                            email = email,
+                            location = location,
+                            category = CategoryClassifier.classify(jobTitle),
+                            tfidfVector = JobVectorizer.getVectorForJob(jobTitle)
+                        )) 
+                    }
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Save")

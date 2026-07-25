@@ -36,9 +36,12 @@ object DataLoader {
             val listType = object : TypeToken<List<UserCard>>() {}.type
             val rawUsers: List<UserCard> = gson.fromJson(jsonString, listType) ?: emptyList()
             
-            // Classify each user upon loading
+            // Classify and vectorize each user upon loading
             rawUsers.map { user ->
-                user.copy(category = CategoryClassifier.classify(user.jobTitle))
+                user.copy(
+                    category = CategoryClassifier.classify(user.jobTitle),
+                    tfidfVector = JobVectorizer.getVectorForJob(user.jobTitle)
+                )
             }
         } catch (e: Exception) {
             e.printStackTrace()

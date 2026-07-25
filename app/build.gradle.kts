@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -78,12 +77,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.ui)
     implementation(libs.material)
-    implementation(libs.tensorflow.lite.support) {
-        exclude(group = "org.tensorflow", module = "tensorflow-lite-api")
-        exclude(group = "org.tensorflow", module = "tensorflow-lite-support-api")
-        exclude(group = "com.google.ai.edge.litert", module = "litert-api")
-        exclude(group = "com.google.ai.edge.litert", module = "litert-support-api")
-    }
 
     // Compose
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
@@ -99,12 +92,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     
     // Additional Libraries
-    implementation(libs.coil.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
     
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)

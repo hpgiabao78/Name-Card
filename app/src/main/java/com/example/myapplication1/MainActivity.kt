@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,17 +24,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
+import androidx.compose.ui.platform.LocalContext
+import com.example.myapplication1.utils.AnimatedCounterText
+import com.example.myapplication1.utils.VCardHelper
 import com.facebook.CallbackManager
 import com.facebook.appevents.AppEventsLogger
+import kotlinx.coroutines.delay
+import java.text.NumberFormat
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var callbackManager: CallbackManager
@@ -95,6 +103,7 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
                 ) {
                     bottomNavItems.forEach { screen ->
                         val selected = currentRoute == screen.route
+                        
                         NavigationBarItem(
                             icon = { 
                                 Icon(
@@ -136,7 +145,11 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(
                 navController = navController, 
-                startDestination = if (currentUser.id.isNotEmpty()) MainScreen.Card.route else MainScreen.Login.route
+                startDestination = if (currentUser.id.isNotEmpty()) MainScreen.Card.route else MainScreen.Login.route,
+                enterTransition = { fadeIn(animationSpec = tween(400)) + slideInHorizontally(initialOffsetX = { it / 2 }) },
+                exitTransition = { fadeOut(animationSpec = tween(400)) + slideOutHorizontally(targetOffsetX = { -it / 2 }) },
+                popEnterTransition = { fadeIn(animationSpec = tween(400)) + slideInHorizontally(initialOffsetX = { -it / 2 }) },
+                popExitTransition = { fadeOut(animationSpec = tween(400)) + slideOutHorizontally(targetOffsetX = { it / 2 }) }
             ) {
                 composable(MainScreen.Login.route) {
                     LoginScreen(
@@ -155,7 +168,7 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
                 composable(MainScreen.Card.route) { CardScreen(cardViewModel) }
                 composable(MainScreen.Scan.route) { ScanScreen(cardViewModel) }
                 composable(MainScreen.Contacts.route) { ContactsScreen(cardViewModel) }
-                composable(MainScreen.Analytics.route) { AnalyticsScreen() }
+                composable(MainScreen.Analytics.route) { AnalyticsScreen(cardViewModel) }
                 composable(MainScreen.Settings.route) { SettingsScreen(navController, cardViewModel) }
             }
         }
@@ -163,7 +176,14 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
 }
 
 @Composable
-fun AnalyticsScreen() {
+fun AnalyticsScreen(cardViewModel: CardViewModel) {
+    val stats by cardViewModel.cardStats.collectAsState()
+    var entranceVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(100)
+        entranceVisible = true
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -183,67 +203,108 @@ fun AnalyticsScreen() {
 
         Spacer(Modifier.height(24.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)
+        // (a) Khối Card tổng
+        AnimatedVisibility(
+            visible = entranceVisible,
+            enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 3 }
         ) {
-            Column(Modifier.padding(24.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(modifier = Modifier.size(24.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f)) {
-                        Icon(Icons.Default.RemoveRedEye, null, modifier = Modifier.padding(4.dp), tint = EmeraldSecondary)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = EmeraldPrimary)
+            ) {
+                Column(Modifier.padding(24.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(modifier = Modifier.size(24.dp), shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f)) {
+                            Icon(Icons.Default.RemoveRedEye, null, modifier = Modifier.padding(4.dp), tint = EmeraldSecondary)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text("LƯỢT XEM THẺ", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text("LƯỢT XEM THẺ", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        AnimatedCounterText(
+                            targetValue = stats.cardViews,
+                            commaFormatted = true,
+                            style = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        
+                        var badgeVisible by remember { mutableStateOf(false) }
+                        LaunchedEffect(Unit) {
+                            delay(1000)
+                            badgeVisible = true
+                        }
+                        AnimatedVisibility(
+                            visible = badgeVisible,
+                            enter = fadeIn(tween(400)) + scaleIn(tween(400), initialScale = 0.8f)
+                        ) {
+                            Text("+${stats.cardViewsTrendPercent}%", color = EmeraldSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+                        }
+                    }
+                    Text("Trong 30 ngày qua", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
+                    Spacer(Modifier.height(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.fillMaxWidth().height(60.dp), tint = EmeraldSecondary.copy(alpha = 0.3f))
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("1,284", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(8.dp))
-                    Text("+12%", color = EmeraldSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
-                }
-                Text("Trong 30 ngày qua", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
-                Spacer(Modifier.height(16.dp))
-                Icon(Icons.AutoMirrored.Filled.TrendingUp, null, modifier = Modifier.fillMaxWidth().height(60.dp), tint = EmeraldSecondary.copy(alpha = 0.3f))
             }
         }
 
         Spacer(Modifier.height(20.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            StatSmallCard(Icons.Default.Link, "452", "LINK CLICKS", Modifier.weight(1f))
-            StatSmallCard(Icons.Default.PersonAdd, "89", "LƯU LIÊN HỆ", Modifier.weight(1f))
+        // (b) Khối Stat nhỏ
+        AnimatedVisibility(
+            visible = entranceVisible,
+            enter = fadeIn(tween(600, 150)) + slideInVertically(tween(600, 150)) { it / 3 }
+        ) {
+            Column {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    StatSmallCard(Icons.Default.Link, stats.linkClicks, "LINK CLICKS", Modifier.weight(1f))
+                    StatSmallCard(Icons.Default.PersonAdd, stats.contactsSaved, "LƯU LIÊN HỆ", Modifier.weight(1f))
+                    StatSmallCard(Icons.Default.AutoAwesome, stats.engagementPercent, "TƯƠNG TÁC (%)", Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "(*) Dữ liệu lượt xem và link clicks là placeholder (Sắp ra mắt)", 
+                    fontSize = 10.sp, 
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
         }
 
         Spacer(Modifier.height(24.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        // (c) Khối biểu đồ
+        AnimatedVisibility(
+            visible = entranceVisible,
+            enter = fadeIn(tween(600, 300)) + slideInVertically(tween(600, 300)) { it / 3 }
         ) {
-            Column(Modifier.padding(20.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tăng trưởng", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("Hàng tuần", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                }
-                Spacer(Modifier.height(20.dp))
-                Row(modifier = Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-                    val heights = listOf(0.4f, 0.6f, 0.3f, 0.8f, 1f, 0.5f, 0.7f)
-                    heights.forEach { h ->
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .fillMaxHeight(h)
-                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                .background(Brush.verticalGradient(listOf(EmeraldSecondary, EmeraldPrimary)))
-                        )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Tăng trưởng", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Hàng tuần", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                     }
-                }
-                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach { day ->
-                        Text(day, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                    Spacer(Modifier.height(20.dp))
+                    Row(modifier = Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+                        stats.weeklyGrowth.forEachIndexed { index, h ->
+                            AnimatedGrowthBar(
+                                targetHeightFraction = h,
+                                startDelayMillis = index * 80,
+                                modifier = Modifier.width(24.dp)
+                            )
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach { day ->
+                            Text(day, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
+                        }
                     }
                 }
             }
@@ -252,7 +313,7 @@ fun AnalyticsScreen() {
 }
 
 @Composable
-fun StatSmallCard(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
+fun StatSmallCard(icon: ImageVector, targetValue: Int, label: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
@@ -264,10 +325,32 @@ fun StatSmallCard(icon: ImageVector, value: String, label: String, modifier: Mod
                 Icon(icon, null, modifier = Modifier.padding(8.dp), tint = EmeraldSecondary)
             }
             Spacer(Modifier.height(12.dp))
-            Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            AnimatedCounterText(
+                targetValue = targetValue,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.primary
+            )
             Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
         }
     }
+}
+
+@Composable
+fun AnimatedGrowthBar(targetHeightFraction: Float, startDelayMillis: Int, modifier: Modifier = Modifier) {
+    val animatedHeight = remember { Animatable(0f) }
+    LaunchedEffect(targetHeightFraction) {
+        delay(startDelayMillis.toLong())
+        animatedHeight.animateTo(
+            targetHeightFraction,
+            animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+        )
+    }
+    Box(
+        modifier = modifier
+            .fillMaxHeight(animatedHeight.value)
+            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+            .background(Brush.verticalGradient(listOf(EmeraldSecondary, EmeraldPrimary)))
+    )
 }
 
 @Composable
@@ -317,7 +400,12 @@ fun SettingsScreen(navController: androidx.navigation.NavController, cardViewMod
                     
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(
-                            onClick = { },
+                            onClick = { 
+                                cardViewModel.requestEditProfile()
+                                navController.navigate(MainScreen.Card.route) {
+                                    popUpTo(MainScreen.Card.route) { inclusive = true }
+                                }
+                            },
                             modifier = Modifier.weight(1f).height(44.dp),
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
@@ -326,8 +414,9 @@ fun SettingsScreen(navController: androidx.navigation.NavController, cardViewMod
                             Spacer(Modifier.width(8.dp))
                             Text("Edit Profile", fontSize = 13.sp)
                         }
+                        val context = LocalContext.current
                         Button(
-                            onClick = { },
+                            onClick = { VCardHelper.shareVCard(context, userData) },
                             modifier = Modifier.weight(1f).height(44.dp),
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldSecondary)

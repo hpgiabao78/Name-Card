@@ -15,7 +15,10 @@ object CategoryClassifier {
         "Business" to listOf("kinh doanh", "sales", "bán hàng", "giám đốc", "ceo", "manager", "quản lý", "khởi nghiệp", "founder")
     )
 
+    private val diacriticsRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
+
     fun classify(jobTitle: String): String {
+        if (jobTitle.isBlank()) return "Other"
         val normalizedJob = normalize(jobTitle)
         
         for ((category, keywords) in categoryMap) {
@@ -29,7 +32,6 @@ object CategoryClassifier {
 
     private fun normalize(str: String): String {
         val temp = Normalizer.normalize(str.lowercase(), Normalizer.Form.NFD)
-        val pattern = Pattern.compile("\\p{InCombiningDiacriticalMarks}+")
-        return pattern.matcher(temp).replaceAll("").replace('đ', 'd').replace('Đ', 'D')
+        return diacriticsRegex.replace(temp, "").replace('đ', 'd').replace('Đ', 'D')
     }
 }

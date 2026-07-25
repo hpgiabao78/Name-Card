@@ -5,10 +5,11 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -34,15 +36,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
+import com.example.myapplication1.utils.AnimatedCounterText
+import com.example.myapplication1.utils.LiveDot
 import com.example.myapplication1.utils.QRCodeHelper
+import com.example.myapplication1.utils.VCardHelper
+import kotlinx.coroutines.delay
 
 @Composable
 fun CardScreen(cardViewModel: CardViewModel) {
     val context = LocalContext.current
     val userData by cardViewModel.userState.collectAsState()
     val isDark by cardViewModel.isDarkMode.collectAsState()
+    val stats by cardViewModel.cardStats.collectAsState()
 
     var isEditMode by remember { mutableStateOf(false) }
+    val requestEdit by cardViewModel.requestEditMode.collectAsState()
+
+    LaunchedEffect(requestEdit) {
+        if (requestEdit) {
+            isEditMode = true
+            cardViewModel.consumeEditModeRequest()
+        }
+    }
+
     var showScanner by remember { mutableStateOf(false) }
     var scannerMode by remember { mutableStateOf(ScannerMode.QR) }
     var showQRDialog by remember { mutableStateOf(false) }
@@ -58,6 +74,18 @@ fun CardScreen(cardViewModel: CardViewModel) {
     var hasCameraPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
+
+    var storagePermissionGranted by remember {
+        mutableStateOf(
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val storageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { granted -> storagePermissionGranted = granted }
+    )
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -150,11 +178,19 @@ fun CardScreen(cardViewModel: CardViewModel) {
                                         CardInfoRow(Icons.Default.LocationOn, userData.address)
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Share, null, tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Default.Share, 
+                                            null, 
+                                            tint = Color.White.copy(alpha = 0.3f), 
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .padding(4.dp)
+                                                .clickable { VCardHelper.shareVCard(context, userData) }
+                                        )
                                         Spacer(Modifier.weight(1f))
                                         Surface(shape = CircleShape, color = EmeraldSecondary.copy(alpha = 0.2f), modifier = Modifier.clickable { }) {
                                             Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(EmeraldSecondary))
+                                                LiveDot()
                                                 Spacer(Modifier.width(6.dp))
                                                 Text("NFC - Tap to share", color = EmeraldSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                             }
@@ -198,21 +234,66 @@ fun CardScreen(cardViewModel: CardViewModel) {
                         }
 
                         // ACTIVITY
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                                Text("Hoạt động thẻ", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
-                                Text("CHI TIẾT", color = EmeraldSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.large,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                            ) {
-                                Row(modifier = Modifier.padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    StatItem("124", "Lượt xem")
-                                    StatItem("32", "Lưu liên hệ")
-                                    StatItem("85%", "Tương tác")
+                        var isActivityVisible by remember { mutableStateOf(false) }
+                        LaunchedEffect(Unit) {
+                            delay(150)
+                            isActivityVisible = true
+                        }
+
+                        AnimatedVisibility(
+                            visible = isActivityVisible,
+                            enter = fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 4 }
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            "Hoạt động thẻ",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 18.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        LiveDot()
+                                    }
+                                    Text("CHI TIẾT", color = EmeraldSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(
+                                            width = 1.dp,
+                                            brush = Brush.linearGradient(
+                                                listOf(EmeraldSecondary.copy(alpha = 0.4f), Color.Transparent)
+                                            ),
+                                            shape = MaterialTheme.shapes.large
+                                        ),
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(20.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StatItem("Lượt xem", stats.cardViews, modifier = Modifier.weight(1f))
+                                        VerticalDivider(
+                                            modifier = Modifier.height(32.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                        StatItem("Lưu liên hệ", stats.contactsSaved, modifier = Modifier.weight(1f))
+                                        VerticalDivider(
+                                            modifier = Modifier.height(32.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                        StatItem("Tương tác", stats.engagementPercent, suffix = "%", modifier = Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
@@ -234,13 +315,24 @@ fun CardScreen(cardViewModel: CardViewModel) {
                             try {
                                 val json = org.json.JSONObject(result)
                                 if (json.optString("type") == "APP_CONTACT") {
-                                    val contact = SmartContactItem(name = json.optString("n").uppercase(), email = json.optString("e"), phone = json.optString("p"), dob = json.optString("d"), jobTitle = json.optString("j"), company = json.optString("c"), address = json.optString("a"))
+                                    val contact = UserCard(
+                                        id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                                        name = json.optString("n").uppercase(), 
+                                        email = json.optString("e"), 
+                                        phone = json.optString("p"), 
+                                        dob = json.optString("d"), 
+                                        jobTitle = json.optString("j"), 
+                                        company = json.optString("c"), 
+                                        location = json.optString("a"),
+                                        category = CategoryClassifier.classify(json.optString("j")),
+                                        tfidfVector = JobVectorizer.getVectorForJob(json.optString("j"))
+                                    )
                                     cardViewModel.addContact(contact)
                                     Toast.makeText(context, "Đã lưu ${contact.name}!", Toast.LENGTH_LONG).show()
                                 }
                             } catch (e: Exception) { }
                         },
-                        onTextScanned = { contact -> cardViewModel.addContact(contact); showScanner = false; Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show() }
+                        onTextScanned = { contact: UserCard -> cardViewModel.addContact(contact); showScanner = false; Toast.makeText(context, "Đã lưu từ thẻ!", Toast.LENGTH_SHORT).show() }
                     )
                     IconButton(onClick = { showScanner = false }, modifier = Modifier.statusBarsPadding().padding(16.dp).align(Alignment.TopEnd)) {
                         Icon(Icons.Default.Close, null, tint = Color.White)
@@ -264,7 +356,26 @@ fun CardScreen(cardViewModel: CardViewModel) {
                     Text("Đưa mã này cho đối tác để họ quét nhanh.", fontSize = 12.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
                 }
             },
-            confirmButton = { Button(onClick = { showQRDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) { Text("Đóng") } }
+            confirmButton = { 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q && !storagePermissionGranted) {
+                                storageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            } else if (qrBitmap != null) {
+                                val success = QRCodeHelper.saveQRCodeToGallery(context, qrBitmap)
+                                Toast.makeText(context, if (success) "Đã lưu vào thư viện" else "Lỗi khi lưu ảnh", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        enabled = qrBitmap != null
+                    ) {
+                        Text("Lưu vào máy")
+                    }
+                    Button(onClick = { showQRDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) { 
+                        Text("Đóng") 
+                    }
+                }
+            }
         )
     }
 }
@@ -300,9 +411,22 @@ fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifier: Modi
 }
 
 @Composable
-fun StatItem(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
-        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
+fun StatItem(label: String, targetValue: Int, suffix: String = "", modifier: Modifier = Modifier) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        AnimatedCounterText(
+            targetValue = targetValue,
+            suffix = suffix,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        )
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            fontWeight = FontWeight.Bold
+        )
     }
 }
