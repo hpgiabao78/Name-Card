@@ -2,10 +2,12 @@ package com.example.myapplication1
 
 import org.json.JSONObject
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 /**
  * Data model for scan history
  */
+@Serializable
 data class ScanHistoryItem(
     val id: String = UUID.randomUUID().toString(),
     val type: String, // "QR" or "OCR"
@@ -17,6 +19,7 @@ data class ScanHistoryItem(
 /**
  * Data model for aggregated activity stats
  */
+@Serializable
 data class CardActivityStats(
     val cardViews: Int = 1284,
     val cardViewsTrendPercent: Int = 12,
@@ -29,6 +32,7 @@ data class CardActivityStats(
 /**
  * Data model for authenticated user
  */
+@Serializable
 data class UserData(
     val id: String,
     val name: String,

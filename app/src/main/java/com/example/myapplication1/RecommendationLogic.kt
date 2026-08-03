@@ -5,11 +5,13 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlin.math.sqrt
 
 /**
  * Requirement 1: UserCard data class matching JSON structure
  */
+@Serializable
 data class UserCard(
     val id: Int,
     val name: String,

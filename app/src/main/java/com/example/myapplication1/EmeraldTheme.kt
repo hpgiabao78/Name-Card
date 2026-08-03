@@ -9,13 +9,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Emerald Professional Color Palette
+// Light mode colors
 val EmeraldPrimary = Color(0xFF062329)      // Deep Emerald/Teal
 val EmeraldSecondary = Color(0xFF10B981)    // Emerald Green
 val EmeraldBackground = Color(0xFFF7F9FB)   // Off-white/Light Blue-gray
 val EmeraldSurface = Color(0xFFFFFFFF)
 val EmeraldTextPrimary = Color(0xFF062329)
 val EmeraldTextSecondary = Color(0xFF64748B)
+val EmeraldBorder = Color(0xFFE2E8F0)
+
+// Dark mode colors
+val EmeraldPrimaryDark = Color(0xFF10B981)
+val EmeraldBackgroundDark = Color(0xFF020617)
+val EmeraldSurfaceDark = Color(0xFF0F172A)
+val EmeraldTextPrimaryDark = Color(0xFFF8FAFC)
 
 private val LightColorScheme = lightColorScheme(
     primary = EmeraldPrimary,
@@ -26,20 +33,20 @@ private val LightColorScheme = lightColorScheme(
     onSurface = EmeraldTextPrimary,
     background = EmeraldBackground,
     onBackground = EmeraldTextPrimary,
-    outline = Color(0xFFE2E8F0),
+    outline = EmeraldBorder,
     outlineVariant = Color(0xFFF1F5F9),
     surfaceVariant = Color(0xFFF1F5F9),
     error = Color(0xFFEF4444)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF10B981),
-    onPrimary = Color(0xFF062329),
+    primary = EmeraldPrimaryDark,
+    onPrimary = EmeraldPrimary,
     secondary = Color(0xFF34D399),
-    surface = Color(0xFF0F172A),
-    onSurface = Color(0xFFF8FAFC),
-    background = Color(0xFF020617),
-    onBackground = Color(0xFFF8FAFC),
+    surface = EmeraldSurfaceDark,
+    onSurface = EmeraldTextPrimaryDark,
+    background = EmeraldBackgroundDark,
+    onBackground = EmeraldTextPrimaryDark,
     outline = Color(0xFF1E293B)
 )
 

@@ -89,6 +89,10 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
         if (users.isEmpty()) return
         withContext(Dispatchers.Default) {
             try {
+                // Filter out users who are already in saved contacts
+                val savedEmails = _savedContacts.value.map { it.email }.toSet()
+                val availableUsers = users.filter { it.email !in savedEmails }
+
                 val currentUserCard = UserCard(
                     id = 0, // Current user placeholder ID
                     name = profile.name.ifBlank { "User" },
@@ -101,7 +105,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
                     category = CategoryClassifier.classify(profile.jobTitle)
                 )
 
-                val recommendations = SmartSuggestionEngine.getTopSuggestions(currentUserCard, users)
+                val recommendations = SmartSuggestionEngine.getTopSuggestions(currentUserCard, availableUsers)
                 _syncRecommendedUsers.value = recommendations
             } catch (e: Exception) {
                 Log.e("CardViewModel", "Recs failed", e)
@@ -127,6 +131,11 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
             currentList.add(user)
             _savedContacts.value = currentList
             saveContactsToPrefs(currentList)
+
+            // Remove from suggestions immediately for snappy UI
+            _syncRecommendedUsers.update { currentRecs ->
+                currentRecs.filter { it.email != user.email }
+            }
         }
     }
 

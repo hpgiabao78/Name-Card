@@ -36,36 +36,27 @@ import androidx.navigation.compose.*
 import androidx.compose.ui.platform.LocalContext
 import com.example.myapplication1.utils.AnimatedCounterText
 import com.example.myapplication1.utils.VCardHelper
-import com.facebook.CallbackManager
-import com.facebook.appevents.AppEventsLogger
+import com.example.myapplication1.ui.screens.LoginScreen
+import com.example.myapplication1.ui.screens.RegisterScreen
+import com.example.myapplication1.ui.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private lateinit var callbackManager: CallbackManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         
-        AppEventsLogger.activateApp(application)
-        callbackManager = CallbackManager.Factory.create()
-
         setContent {
             val cardViewModel: CardViewModel = viewModel()
             val isDark by cardViewModel.isDarkMode.collectAsState()
             
             EmeraldTheme(darkTheme = isDark) {
-                MainAppScreen(this, callbackManager, cardViewModel)
+                MainAppScreen(cardViewModel)
             }
         }
-    }
-
-    @Deprecated("Use Activity Result API")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        callbackManager.onActivityResult(requestCode, resultCode, data)
-        super.onActivityResult(requestCode, resultCode, data)
     }
 }
 
@@ -80,11 +71,45 @@ sealed class MainScreen(val route: String, val title: String, val icon: ImageVec
 }
 
 @Composable
-fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardViewModel: CardViewModel) {
+fun MainAppScreen(cardViewModel: CardViewModel) {
     val navController = rememberNavController()
-    val currentUser by cardViewModel.userState.collectAsState()
+    val authViewModel: AuthViewModel = viewModel()
+    val authState by authViewModel.uiState.collectAsState()
+    val userProfile by cardViewModel.userState.collectAsState()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    // Tự động điều hướng khi trạng thái đăng nhập thay đổi
+    LaunchedEffect(authState.isLoggedIn, authState.user) {
+        if (authState.isLoggedIn) {
+            // Cập nhật profile vào CardViewModel nếu là đăng nhập qua Supabase
+            authState.user?.let { userInfo ->
+                if (userProfile.id != userInfo.id) {
+                    cardViewModel.updateProfile(
+                        userProfile.copy(
+                            id = userInfo.id,
+                            email = userInfo.email ?: userProfile.email,
+                            name = (userInfo.userMetadata?.get("name") ?: userProfile.name).toString().replace("\"", "")
+                        )
+                    )
+                }
+            }
+
+            // Khi đăng nhập thành công, nếu đang ở màn Login/Register thì chuyển sang Card
+            if (currentRoute == MainScreen.Login.route || currentRoute == MainScreen.Register.route) {
+                navController.navigate(MainScreen.Card.route) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        } else {
+            // Khi đăng xuất, chuyển về Login
+            if (currentRoute != MainScreen.Login.route && currentRoute != MainScreen.Register.route) {
+                navController.navigate(MainScreen.Login.route) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
+    }
 
     val bottomNavItems = listOf(
         MainScreen.Card,
@@ -145,7 +170,7 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
         Box(modifier = Modifier.padding(innerPadding)) {
             NavHost(
                 navController = navController, 
-                startDestination = if (currentUser.id.isNotEmpty()) MainScreen.Card.route else MainScreen.Login.route,
+                startDestination = if (authState.isLoggedIn) MainScreen.Card.route else MainScreen.Login.route,
                 enterTransition = { fadeIn(animationSpec = tween(400)) + slideInHorizontally(initialOffsetX = { it / 2 }) },
                 exitTransition = { fadeOut(animationSpec = tween(400)) + slideOutHorizontally(targetOffsetX = { -it / 2 }) },
                 popEnterTransition = { fadeIn(animationSpec = tween(400)) + slideInHorizontally(initialOffsetX = { -it / 2 }) },
@@ -153,23 +178,21 @@ fun MainAppScreen(activity: Activity, callbackManager: CallbackManager, cardView
             ) {
                 composable(MainScreen.Login.route) {
                     LoginScreen(
-                        activity = activity as ComponentActivity,
-                        callbackManager = callbackManager,
-                        onLoginSuccess = { user ->
-                            cardViewModel.updateProfile(user)
-                            navController.navigate(MainScreen.Card.route) {
-                                popUpTo(MainScreen.Login.route) { inclusive = true }
-                            }
-                        },
+                        authViewModel = authViewModel,
                         onRegisterClick = { navController.navigate(MainScreen.Register.route) }
                     )
                 }
-                composable(MainScreen.Register.route) { RegisterScreen(navController, cardViewModel) }
+                composable(MainScreen.Register.route) { 
+                    RegisterScreen(
+                        authViewModel = authViewModel,
+                        onBackClick = { navController.popBackStack() }
+                    ) 
+                }
                 composable(MainScreen.Card.route) { CardScreen(cardViewModel) }
                 composable(MainScreen.Scan.route) { ScanScreen(cardViewModel) }
                 composable(MainScreen.Contacts.route) { ContactsScreen(cardViewModel) }
                 composable(MainScreen.Analytics.route) { AnalyticsScreen(cardViewModel) }
-                composable(MainScreen.Settings.route) { SettingsScreen(navController, cardViewModel) }
+                composable(MainScreen.Settings.route) { SettingsScreen(navController, cardViewModel, authViewModel) }
             }
         }
     }
@@ -354,7 +377,7 @@ fun AnimatedGrowthBar(targetHeightFraction: Float, startDelayMillis: Int, modifi
 }
 
 @Composable
-fun SettingsScreen(navController: androidx.navigation.NavController, cardViewModel: CardViewModel) {
+fun SettingsScreen(navController: androidx.navigation.NavController, cardViewModel: CardViewModel, authViewModel: AuthViewModel) {
     val userData by cardViewModel.userState.collectAsState()
     
     LazyColumn(
@@ -467,8 +490,8 @@ fun SettingsScreen(navController: androidx.navigation.NavController, cardViewMod
         item {
             Button(
                 onClick = { 
+                    authViewModel.logout()
                     cardViewModel.logout()
-                    navController.navigate(MainScreen.Login.route) { popUpTo(0) { inclusive = true } } 
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp),
                 shape = MaterialTheme.shapes.large,

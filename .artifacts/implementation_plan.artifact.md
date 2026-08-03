@@ -1,35 +1,40 @@
-# Implementation Plan - Fix Unresolved reference 'toShareJson'
+# Cập nhật Chi tiết Liên hệ và Logic Gợi ý
 
-The build error `Unresolved reference 'toShareJson'` occurs because the `UserData` class is missing the `toShareJson()` method, which is being called in `CardCompose.kt` to generate a QR code representation of the user's profile.
+Cải tiến màn hình Chi tiết Liên hệ để hỗ trợ chức năng "Thêm vào danh bạ" khi mở từ phần Gợi ý, đồng thời tối ưu hóa logic để tự động ẩn liên hệ sau khi đã lưu.
 
-## Proposed Changes
+## Các thay đổi đề xuất
 
-### [app]
+### 1. Giao diện người dùng (UI Layer)
 
-#### [MODIFY] [DataModels.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/DataModels.kt)
+#### [MODIFY] [ContactsCompose.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/ContactsCompose.kt)
+- **`ContactsScreen`**:
+    - Thêm state `isSuggestionSelected: Boolean` để theo dõi nguồn gốc của liên hệ đang được xem.
+    - Cập nhật sự kiện click tại `SuggestedMiniItem` để đặt `isSuggestionSelected = true`.
+    - Cập nhật sự kiện click tại `ContactRow` để đặt `isSuggestionSelected = false`.
+- **`ContactDetailDialog`**:
+    - Thêm tham số `isFromSuggestion: Boolean` và `onAddToContacts: (UserCard) -> Unit`.
+    - **Logic hiển thị nút**:
+        - Nếu `isFromSuggestion == true`: Ẩn nút "Delete Contact", hiện nút "Thêm vào danh bạ" (viền EmeraldSecondary, nền trắng, pill shape).
+        - Nếu `isFromSuggestion == false`: Giữ nguyên nút "Delete Contact".
+    - Hiển thị `Toast` thông báo "Đã thêm vào danh bạ" khi thực hiện lưu thành công.
 
-- Add `toShareJson()` method to the `UserData` class.
-- This method will use `org.json.JSONObject` to create a JSON string containing the relevant contact information, matching the expected format in `CardCompose.kt`.
+### 2. Lớp Logic (ViewModel Layer)
 
-```kotlin
-    fun toShareJson(): String {
-        return org.json.JSONObject().apply {
-            put("type", "APP_CONTACT")
-            put("n", name)
-            put("e", email)
-            put("p", phoneNumber)
-            put("d", dob)
-            put("j", jobTitle)
-            put("c", company)
-            put("a", address)
-        }.toString()
-    }
-```
+#### [MODIFY] [CardViewModel.kt](file:///D:/rtyuio/app/src/main/java/com/example/myapplication1/CardViewModel.kt)
+- Cập nhật hàm `addContact`:
+    - Sau khi thêm vào danh sách `_savedContacts`, thực hiện lọc bỏ liên hệ này khỏi `_syncRecommendedUsers` để cập nhật UI ngay lập tức.
+- Cập nhật `calculateRecommendations`:
+    - Thực hiện lọc danh sách người dùng đầu vào, loại bỏ những người đã có trong danh bạ (`_savedContacts`) trước khi tính toán gợi ý. Điều này đảm bảo khi danh sách gợi ý được tính lại (ví dụ sau khi `refreshData`), các liên hệ đã lưu sẽ không xuất hiện lại.
 
-## Verification Plan
+## Kế hoạch Xác minh
 
-### Automated Tests
-- Run `./gradlew :app:compileDebugKotlin` to verify that the build error is resolved.
-
-### Manual Verification
-- N/A (Build fix)
+### Kiểm tra thủ công
+- **Từ mục Gợi ý**:
+    1. Nhấn vào một liên hệ trong "Gợi ý cho bạn".
+    2. Xác nhận không thấy nút "Delete Contact".
+    3. Nhấn "Thêm vào danh bạ".
+    4. Kiểm tra: Dialog đóng lại, Toast hiện lên, liên hệ xuất hiện trong "Tất cả liên hệ" và biến mất khỏi dải "Gợi ý cho bạn".
+- **Từ mục Tất cả liên hệ**:
+    1. Nhấn vào một liên hệ đã lưu.
+    2. Xác nhận thấy nút "Delete Contact" và không thấy nút "Thêm vào danh bạ".
+    3. Thử xóa liên hệ và kiểm tra danh sách được cập nhật.

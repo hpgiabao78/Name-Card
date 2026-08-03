@@ -1,0 +1,4 @@
+- [x] Cập nhật `CardViewModel.kt` để lọc liên hệ đã lưu khỏi gợi ý
+- [x] Cập nhật `ContactsCompose.kt` để truyền trạng thái `isSuggestionSelected`
+- [x] Thiết kế lại `ContactDetailDialog` thêm nút "Thêm vào danh bạ"
+- [x] Kiểm tra build và hoạt động của tính năng

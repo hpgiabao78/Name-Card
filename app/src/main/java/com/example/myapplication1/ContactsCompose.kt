@@ -1,7 +1,9 @@
 package com.example.myapplication1
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +42,7 @@ fun ContactsScreen(viewModel: CardViewModel) {
     val isLoading by viewModel.isLoading.collectAsState()
 
     var selectedContact by remember { mutableStateOf<UserCard?>(null) }
+    var isSuggestionSelected by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
 
     // Optimization: Grouping is now remembered to avoid recomputation
@@ -166,8 +169,9 @@ fun ContactsScreen(viewModel: CardViewModel) {
                     ) {
                         items(recommendations) { user ->
                             SuggestedMiniItem(user) {
-                        selectedContact = user
-                    }
+                                selectedContact = user
+                                isSuggestionSelected = true
+                            }
                         }
                     }
                 }
@@ -208,7 +212,10 @@ fun ContactsScreen(viewModel: CardViewModel) {
                     key = { "${it.id}_${it.email}" }, 
                     contentType = { "CONTACT" }
                 ) { contact ->
-                    ContactRow(contact) { selectedContact = contact }
+                    ContactRow(contact) { 
+                        selectedContact = contact 
+                        isSuggestionSelected = false
+                    }
                 }
             }
         }
@@ -225,12 +232,19 @@ fun ContactsScreen(viewModel: CardViewModel) {
     }
 
     if (selectedContact != null) {
+        val context = LocalContext.current
         ContactDetailDialog(
             contact = selectedContact!!, 
+            isFromSuggestion = isSuggestionSelected,
             onDismiss = { selectedContact = null }, 
             onDelete = { 
                 viewModel.deleteContact(selectedContact!!.id)
                 selectedContact = null 
+            },
+            onAddToContacts = { contact ->
+                viewModel.addContact(contact)
+                Toast.makeText(context, "Đã thêm vào danh bạ", Toast.LENGTH_SHORT).show()
+                selectedContact = null
             }
         )
     }
@@ -349,7 +363,13 @@ fun ContactRow(contact: UserCard, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContactDetailDialog(contact: UserCard, onDismiss: () -> Unit, onDelete: () -> Unit) {
+fun ContactDetailDialog(
+    contact: UserCard, 
+    isFromSuggestion: Boolean = false,
+    onDismiss: () -> Unit, 
+    onDelete: () -> Unit,
+    onAddToContacts: (UserCard) -> Unit = {}
+) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -422,9 +442,31 @@ fun ContactDetailDialog(contact: UserCard, onDismiss: () -> Unit, onDelete: () -
                         Text("SMS")
                     }
                 }
-                TextButton(onClick = onDelete, modifier = Modifier.padding(top = 16.dp)) {
-                    Text("Delete Contact", color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+
+                if (isFromSuggestion) {
+                    Spacer(Modifier.height(16.dp))
+                    // ADD TO CONTACTS BUTTON (Suggestion Mode)
+                    OutlinedButton(
+                        onClick = { onAddToContacts(contact) },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, Color(0xFF10B981)), // EmeraldSecondary
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.White,
+                            contentColor = Color(0xFF10B981)
+                        )
+                    ) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Thêm vào danh bạ", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    TextButton(onClick = onDelete, modifier = Modifier.padding(top = 16.dp)) {
+                        Text("Delete Contact", color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+                    }
                 }
+
+                Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = onDismiss, 
                     modifier = Modifier.fillMaxWidth(), 
