@@ -1,10 +1,18 @@
-package com.example.myapplication1
+package com.example.myapplication1.ui.viewmodel
 
 import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication1.data.model.CardActivityStats
+import com.example.myapplication1.data.model.ScanHistoryItem
+import com.example.myapplication1.data.model.UserCard
+import com.example.myapplication1.data.model.UserData
+import com.example.myapplication1.domain.recommendation.CategoryClassifier
+import com.example.myapplication1.domain.recommendation.DataLoader
+import com.example.myapplication1.domain.recommendation.JobVectorizer
+import com.example.myapplication1.domain.recommendation.SmartSuggestionEngine
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers

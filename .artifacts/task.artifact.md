@@ -1,4 +1,31 @@
-- [x] Cập nhật `CardViewModel.kt` để lọc liên hệ đã lưu khỏi gợi ý
-- [x] Cập nhật `ContactsCompose.kt` để truyền trạng thái `isSuggestionSelected`
-- [x] Thiết kế lại `ContactDetailDialog` thêm nút "Thêm vào danh bạ"
-- [x] Kiểm tra build và hoạt động của tính năng
+- [x] Tạo cấu trúc thư mục package mới
+- [x] Di chuyển và tách file `data/model`
+    - [x] `UserCard.kt`
+    - [x] `DataModels.kt`
+- [x] Di chuyển và tách file `data/remote`
+    - [x] `SupabaseClient.kt`
+    - [x] `RemoteRepository.kt`
+- [x] Cập nhật `AuthRepository.kt` import
+- [x] Di chuyển và tách file `domain/recommendation`
+    - [x] `CategoryClassifier.kt`
+    - [x] `JobVectorizer.kt`
+    - [x] `RecommendationEngine.kt`
+- [x] Di chuyển và tách file `ui/components`
+    - [x] `AnimatedComponents.kt`
+- [x] Di chuyển và tách file `ui/navigation`
+    - [x] `MainScreen.kt`
+    - [x] `AppNavigation.kt`
+- [x] Di chuyển `ui/theme/EmeraldTheme.kt`
+- [x] Di chuyển `ui/viewmodel`
+- [x] Tổ chức lại `ui/screens`
+    - [x] `auth/`
+    - [x] `card/CardScreen.kt`
+    - [x] `scanner/ScannerScreen.kt`
+    - [x] `contacts/ContactsScreen.kt`
+    - [x] `analytics/AnalyticsScreen.kt`
+    - [x] `settings/SettingsScreen.kt`
+- [x] Tách `utils/`
+    - [x] `VCardHelper.kt`
+    - [x] `QRCodeHelper.kt`
+- [x] Cập nhật `MainActivity.kt`
+- [x] Kiểm tra build và fix import toàn cục

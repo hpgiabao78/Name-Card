@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.ui.screens.scanner
 
 import android.annotation.SuppressLint
 import android.Manifest
@@ -46,6 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.example.myapplication1.data.model.ScanHistoryItem
+import com.example.myapplication1.data.model.UserCard
+import com.example.myapplication1.domain.recommendation.CategoryClassifier
+import com.example.myapplication1.domain.recommendation.JobVectorizer
+import com.example.myapplication1.ui.theme.EmeraldSecondary
+import com.example.myapplication1.ui.viewmodel.CardViewModel
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -193,7 +199,7 @@ private fun handleContactResult(contact: UserCard, viewModel: CardViewModel, con
 }
 
 @Composable
-fun ScanHistoryDialog(viewModel: CardViewModel, onDismiss: () -> Unit) {
+private fun ScanHistoryDialog(viewModel: CardViewModel, onDismiss: () -> Unit) {
     val history by viewModel.scanHistory.collectAsState()
     
     AlertDialog(
@@ -253,7 +259,7 @@ fun ScanHistoryDialog(viewModel: CardViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ScanActionIcon(
+private fun ScanActionIcon(
     icon: ImageVector, 
     label: String, 
     onClick: () -> Unit = {}, 
@@ -427,7 +433,7 @@ fun parseBusinessCard(rawText: String): UserCard {
 fun String.containsAny(chars: String): Boolean = chars.any { this.contains(it) }
 
 @Composable
-fun QRScannerOverlay(scanColor: Color) {
+private fun QRScannerOverlay(scanColor: Color) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val boxSize = size.minDimension * 0.7f
         val left = (size.width - boxSize) / 2

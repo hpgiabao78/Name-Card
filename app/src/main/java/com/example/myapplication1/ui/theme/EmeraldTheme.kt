@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*

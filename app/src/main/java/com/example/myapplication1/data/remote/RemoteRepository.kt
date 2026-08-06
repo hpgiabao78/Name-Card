@@ -1,7 +1,6 @@
-package com.example.myapplication1.data
+package com.example.myapplication1.data.remote
 
-import com.example.myapplication1.UserCard
-import com.example.myapplication1.utils.SupabaseClient
+import com.example.myapplication1.data.model.UserCard
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

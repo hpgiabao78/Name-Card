@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.ui.screens.card
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -36,11 +36,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
-import com.example.myapplication1.utils.AnimatedCounterText
-import com.example.myapplication1.utils.LiveDot
+import com.example.myapplication1.data.model.UserCard
+import com.example.myapplication1.domain.recommendation.CategoryClassifier
+import com.example.myapplication1.domain.recommendation.JobVectorizer
+import com.example.myapplication1.ui.components.AnimatedCounterText
+import com.example.myapplication1.ui.components.LiveDot
+import com.example.myapplication1.ui.screens.scanner.ScannerMode
+import com.example.myapplication1.ui.screens.scanner.SmartScannerView
+import com.example.myapplication1.ui.theme.EmeraldPrimary
+import com.example.myapplication1.ui.theme.EmeraldSecondary
+import com.example.myapplication1.ui.viewmodel.CardViewModel
 import com.example.myapplication1.utils.QRCodeHelper
 import com.example.myapplication1.utils.VCardHelper
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 @Composable
 fun CardScreen(cardViewModel: CardViewModel) {
@@ -381,7 +390,7 @@ fun CardScreen(cardViewModel: CardViewModel) {
 }
 
 @Composable
-fun CardInfoRow(icon: ImageVector, text: String) {
+private fun CardInfoRow(icon: ImageVector, text: String) {
     if (text.isBlank()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = EmeraldSecondary, modifier = Modifier.size(14.dp))
@@ -391,7 +400,7 @@ fun CardInfoRow(icon: ImageVector, text: String) {
 }
 
 @Composable
-fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
+private fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Card(
         modifier = modifier.height(130.dp).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
@@ -411,7 +420,7 @@ fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifier: Modi
 }
 
 @Composable
-fun StatItem(label: String, targetValue: Int, suffix: String = "", modifier: Modifier = Modifier) {
+private fun StatItem(label: String, targetValue: Int, suffix: String = "", modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         AnimatedCounterText(
             targetValue = targetValue,

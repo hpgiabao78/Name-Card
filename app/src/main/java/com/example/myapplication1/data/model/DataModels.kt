@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.data.model
 
 import org.json.JSONObject
 import java.util.UUID

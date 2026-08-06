@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.domain.recommendation
 
 object JobVectorizer {
     fun getVectorForJob(job: String): List<Float> {

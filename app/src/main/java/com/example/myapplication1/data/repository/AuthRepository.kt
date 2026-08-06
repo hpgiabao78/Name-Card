@@ -1,7 +1,7 @@
 package com.example.myapplication1.data.repository
 
 import android.util.Log
-import com.example.myapplication1.utils.SupabaseClient
+import com.example.myapplication1.data.remote.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus

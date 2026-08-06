@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.ui.screens.contacts
 
 import android.content.Intent
 import android.widget.Toast
@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -28,10 +30,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.compose.ui.window.Dialog
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.core.net.toUri
+import com.example.myapplication1.data.model.UserCard
+import com.example.myapplication1.domain.recommendation.CategoryClassifier
+import com.example.myapplication1.domain.recommendation.JobVectorizer
+import com.example.myapplication1.ui.viewmodel.CardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -251,7 +255,7 @@ fun ContactsScreen(viewModel: CardViewModel) {
 }
 
 @Composable
-fun SuggestedMiniItem(user: UserCard, onClick: () -> Unit) {
+private fun SuggestedMiniItem(user: UserCard, onClick: () -> Unit) {
     Card(
         modifier = Modifier.width(170.dp).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
@@ -318,7 +322,7 @@ fun SuggestedMiniItem(user: UserCard, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContactRow(contact: UserCard, onClick: () -> Unit) {
+private fun ContactRow(contact: UserCard, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -363,7 +367,7 @@ fun ContactRow(contact: UserCard, onClick: () -> Unit) {
 }
 
 @Composable
-fun ContactDetailDialog(
+private fun ContactDetailDialog(
     contact: UserCard, 
     isFromSuggestion: Boolean = false,
     onDismiss: () -> Unit, 
@@ -483,7 +487,7 @@ fun ContactDetailDialog(
 }
 
 @Composable
-fun DetailItem(icon: ImageVector, label: String, text: String) {
+private fun DetailItem(icon: ImageVector, label: String, text: String) {
     if (text.isBlank()) return
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
@@ -507,7 +511,7 @@ fun DetailItem(icon: ImageVector, label: String, text: String) {
 }
 
 @Composable
-fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (UserCard) -> Unit) {
+private fun AddContactDialog(onDismiss: () -> Unit, onConfirm: (UserCard) -> Unit) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var jobTitle by remember { mutableStateOf("") }

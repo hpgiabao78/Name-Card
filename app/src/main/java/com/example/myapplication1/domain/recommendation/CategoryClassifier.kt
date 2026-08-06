@@ -1,4 +1,4 @@
-package com.example.myapplication1
+package com.example.myapplication1.domain.recommendation
 
 import java.text.Normalizer
 import java.util.regex.Pattern

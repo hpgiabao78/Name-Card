@@ -1,4 +1,4 @@
-package com.example.myapplication1.ui.screens
+package com.example.myapplication1.ui.screens.auth
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.myapplication1.EmeraldPrimary
-import com.example.myapplication1.EmeraldSecondary
+import com.example.myapplication1.ui.theme.EmeraldPrimary
+import com.example.myapplication1.ui.theme.EmeraldSecondary
 import com.example.myapplication1.R
 import kotlin.math.roundToInt
 

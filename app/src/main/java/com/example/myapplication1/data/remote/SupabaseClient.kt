@@ -1,4 +1,4 @@
-package com.example.myapplication1.utils
+package com.example.myapplication1.data.remote
 
 import com.example.myapplication1.BuildConfig
 import io.github.jan.supabase.createSupabaseClient

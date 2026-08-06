@@ -1,33 +1,15 @@
-package com.example.myapplication1
+package com.example.myapplication1.domain.recommendation
 
 import android.content.Context
+import com.example.myapplication1.data.model.UserCard
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlin.math.sqrt
 
 /**
- * Requirement 1: UserCard data class matching JSON structure
- */
-@Serializable
-data class UserCard(
-    val id: Int,
-    val name: String,
-    val phone: String,
-    val email: String,
-    val jobTitle: String,
-    val company: String,
-    val location: String,
-    val dob: String = "",
-    val isSavedByUser: Boolean = false,
-    val tfidfVector: List<Float>, // GSON handles List<Float> better for JSON arrays
-    val category: String = "Other" // Derived field for category-aware ranking
-)
-
-/**
- * Requirement 2: Assets Data Loader using GSON
+ * Assets Data Loader using GSON
  */
 object DataLoader {
     private val gson = Gson()
@@ -53,7 +35,7 @@ object DataLoader {
 }
 
 /**
- * Requirement 3: Pure Kotlin Algorithm Engine - Upgrade to TWO-TIER hybrid logic
+ * Pure Kotlin Algorithm Engine - Upgrade to TWO-TIER hybrid logic
  */
 object SmartSuggestionEngine {
 
