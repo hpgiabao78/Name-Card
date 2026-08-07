@@ -1,37 +1,25 @@
-# Walkthrough - Tái cấu trúc Package dự án Elix hoàn tất
+# Walkthrough - Tính năng Chạm để Chỉnh sửa (Touch to Edit)
 
-Tôi đã hoàn thành việc tổ chức lại toàn bộ cấu trúc package của ứng dụng theo tiêu chuẩn kiến trúc hiện đại (Layered & Feature-based Architecture).
+Tôi đã hoàn thành việc nâng cấp trải nghiệm người dùng trên màn hình Thẻ, cho phép bạn chỉnh sửa bất kỳ thông tin nào chỉ bằng một cú chạm trực tiếp.
 
-## Kết quả Tái cấu trúc
+## Các cải tiến mới
 
-Mã nguồn hiện đã được phân bổ vào các thư mục chuyên biệt:
+### 1. Chỉnh sửa Mạng xã hội thông minh
+- **Chạm để sửa:** Hiện tại, bạn có thể chạm vào bất kỳ thẻ mạng xã hội nào (Facebook, Zalo...) ngay trên màn hình chính để mở hộp thoại chỉnh sửa nhanh.
+- **Hộp thoại chuyên dụng:** Một hộp thoại mới cho phép bạn thay đổi nền tảng hoặc cập nhật liên kết/ID mà không cần phải tìm kiếm trong danh sách dài.
+- **Xóa nhanh:** Bạn cũng có thể xóa liên kết ngay trong hộp thoại này.
 
-- **`data/`**: Lớp dữ liệu
-    - `model/`: Các thực thể (`UserCard`, `UserData`, `ScanHistoryItem`, `CardActivityStats`)
-    - `remote/`: Kết nối API/Supabase (`SupabaseClient`, `RemoteRepository`)
-    - `repository/`: Logic nghiệp vụ dữ liệu (`AuthRepository`)
-- **`domain/`**: Lớp logic nghiệp vụ
-    - `recommendation/`: Thuật toán gợi ý và phân loại (`RecommendationEngine`, `CategoryClassifier`, `JobVectorizer`)
-- **`ui/`**: Lớp giao diện người dùng
-    - `theme/`: Chủ đề Emerald chủ đạo
-    - `navigation/`: Quản lý luồng màn hình (`MainScreen`, `AppNavigation`)
-    - `components/`: Các UI component dùng chung (`AnimatedCounterText`, `LiveDot`)
-    - `viewmodel/`: Quản lý trạng thái (`CardViewModel`, `AuthViewModel`)
-    - `screens/`: Các màn hình theo tính năng (`auth`, `card`, `scanner`, `contacts`, `analytics`, `settings`)
-- **`utils/`**: Các công cụ hỗ trợ (`VCardHelper`, `QRCodeHelper`)
+### 2. Chạm để sửa thông tin cơ bản
+- **Email, SĐT, Địa chỉ:** Các mục thông tin này trên thẻ chính giờ đây đã có thể tương tác. Khi chạm vào, một hộp thoại chỉnh sửa sẽ hiện ra để bạn cập nhật nhanh chóng.
+- **Họ tên & Chức danh:** Khi chạm vào phần tên hoặc chức danh trên thẻ, ứng dụng sẽ tự động chuyển sang chế độ chỉnh sửa toàn diện để bạn thay đổi các thông tin chính này.
 
-## Các cải tiến nổi bật
+### 3. Đồng bộ hóa mượt mà
+- Mọi thay đổi qua hộp thoại chỉnh sửa sẽ được lưu lại ngay lập tức vào hồ sơ của bạn.
+- Nếu bạn đang ở trong chế độ "Edit Profile", các thay đổi qua chạm sẽ cập nhật vào danh sách tạm thời, giúp bạn kiểm soát dữ liệu trước khi nhấn "Lưu thay đổi" cuối cùng.
 
-1.  **Tính đóng gói (Encapsulation):** Tất cả các Composable phụ, hàm helper nội bộ đã được chuyển sang `private`, giúp giảm thiểu rác autocomplete và bảo vệ logic nội bộ của từng file.
-2.  **Sạch sẽ & Module hóa:**
-    *   `MainActivity.kt` hiện chỉ còn chưa đầy 30 dòng code, tập trung hoàn toàn vào việc khởi tạo.
-    *   Các file lớn như `Utils.kt` và `RecommendationLogic.kt` đã được chia nhỏ thành các file có trách nhiệm duy nhất.
-3.  **Dễ dàng bảo trì:** Việc tìm kiếm file theo tính năng trở nên trực quan hơn rất nhiều. Ví dụ: mọi thứ về màn hình Scan đều nằm trong `ui/screens/scanner/`.
-
-## Trạng thái dự án
-- **Biên dịch:** Thành công 100% (`BUILD SUCCESSFUL`).
-- **Imports:** Đã cập nhật toàn bộ import và package declaration khớp với cấu trúc mới.
-- **Logic:** Giữ nguyên vẹn toàn bộ hành vi và logic của ứng dụng.
+## Kết quả kiểm tra
+- **Biên dịch:** Dự án build thành công (`BUILD SUCCESSFUL`).
+- **Trải nghiệm:** Phản hồi tức thì khi chạm, hộp thoại hiển thị rõ ràng và dễ sử dụng.
 
 > [!TIP]
-> Bạn có thể bắt đầu phát triển các tính năng mới dựa trên cấu trúc vững chắc này!
+> Hãy thử chạm vào biểu tượng Zalo hoặc dòng Email trên thẻ của bạn để thấy sự tiện lợi của tính năng mới này nhé!

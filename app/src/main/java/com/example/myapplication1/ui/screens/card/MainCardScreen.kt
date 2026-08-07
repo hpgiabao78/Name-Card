@@ -7,17 +7,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
+import com.example.myapplication1.data.model.SocialLink
 import com.example.myapplication1.data.model.UserCard
 import com.example.myapplication1.domain.recommendation.CategoryClassifier
 import com.example.myapplication1.domain.recommendation.JobVectorizer
@@ -52,7 +50,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 @Composable
-fun CardScreen(cardViewModel: CardViewModel) {
+fun MainCardScreen(cardViewModel: CardViewModel) {
     val context = LocalContext.current
     val userData by cardViewModel.userState.collectAsState()
     val isDark by cardViewModel.isDarkMode.collectAsState()
@@ -79,6 +77,14 @@ fun CardScreen(cardViewModel: CardViewModel) {
     var editPhone by remember { mutableStateOf(userData.phoneNumber) }
     var editEmail by remember { mutableStateOf(userData.email) }
     var editAddress by remember { mutableStateOf(userData.address) }
+    var editSocialLinks by remember { mutableStateOf(userData.socialLinks) }
+    var linkToEdit by remember { mutableStateOf<SocialLink?>(null) }
+    var fieldToEdit by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val availablePlatforms = listOf("Facebook", "Zalo", "LinkedIn", "Instagram", "GitHub", "Twitter", "Website")
+    var selectedPlatform by remember { mutableStateOf(availablePlatforms[0]) }
+    var platformValue by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
 
     var hasCameraPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -151,9 +157,124 @@ fun CardScreen(cardViewModel: CardViewModel) {
                         OutlinedTextField(value = editPhone, onValueChange = { editPhone = it }, label = { Text("SĐT") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editEmail, onValueChange = { editEmail = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = editAddress, onValueChange = { editAddress = it }, label = { Text("Địa chỉ") }, modifier = Modifier.fillMaxWidth())
+                        
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        
+                        Text("Mạng xã hội", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
+                        
+                        // Current Social Links List
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            editSocialLinks.forEach { link ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                        .clickable { linkToEdit = link }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        getPlatformIcon(link.platform),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(link.platform, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(link.value, fontSize = 14.sp)
+                                    }
+                                    IconButton(onClick = {
+                                        editSocialLinks = editSocialLinks.filter { it != link }
+                                    }) {
+                                        Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Add New Social Link Section
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Thêm liên kết mới", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    @OptIn(ExperimentalMaterial3Api::class)
+                                    ExposedDropdownMenuBox(
+                                        expanded = expanded,
+                                        onExpandedChange = { expanded = !expanded }
+                                    ) {
+                                        OutlinedTextField(
+                                            value = selectedPlatform,
+                                            onValueChange = {},
+                                            readOnly = true,
+                                            label = { Text("Nền tảng") },
+                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true).fillMaxWidth(),
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        
+                                        ExposedDropdownMenu(
+                                            expanded = expanded,
+                                            onDismissRequest = { expanded = false }
+                                        ) {
+                                            availablePlatforms.forEach { platform ->
+                                                DropdownMenuItem(
+                                                    text = { Text(platform) },
+                                                    onClick = {
+                                                        selectedPlatform = platform
+                                                        expanded = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                
+                                OutlinedTextField(
+                                    value = platformValue,
+                                    onValueChange = { platformValue = it },
+                                    label = { Text("ID / Link / Số điện thoại") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    singleLine = true
+                                )
+                                
+                                Button(
+                                    onClick = {
+                                        if (platformValue.isNotBlank()) {
+                                            editSocialLinks = editSocialLinks + SocialLink(selectedPlatform, platformValue)
+                                            platformValue = ""
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.End),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Thêm")
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
                         Button(
                             onClick = {
-                                cardViewModel.updateProfile(userData.copy(name = editName, jobTitle = editJobTitle, company = editCompany, bio = editBio, phoneNumber = editPhone, email = editEmail, address = editAddress))
+                                cardViewModel.updateProfile(userData.copy(
+                                    name = editName, 
+                                    jobTitle = editJobTitle, 
+                                    company = editCompany, 
+                                    bio = editBio, 
+                                    phoneNumber = editPhone, 
+                                    email = editEmail, 
+                                    address = editAddress,
+                                    socialLinks = editSocialLinks
+                                ))
                                 isEditMode = false
                             },
                             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -177,14 +298,20 @@ fun CardScreen(cardViewModel: CardViewModel) {
                                             Icon(Icons.Default.QrCode, null, modifier = Modifier.padding(8.dp), tint = Color.White)
                                         }
                                     }
-                                    Column {
+                                    Column(modifier = Modifier.clickable { isEditMode = true }) {
                                         Text(userData.name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                                         Text("${userData.jobTitle} • ${userData.company}", color = EmeraldSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        CardInfoRow(Icons.Default.MailOutline, userData.email)
-                                        CardInfoRow(Icons.Default.LocalPhone, userData.phoneNumber)
-                                        CardInfoRow(Icons.Default.LocationOn, userData.address)
+                                        CardInfoRow(Icons.Default.MailOutline, userData.email) {
+                                            fieldToEdit = "Email" to userData.email
+                                        }
+                                        CardInfoRow(Icons.Default.LocalPhone, userData.phoneNumber) {
+                                            fieldToEdit = "Số điện thoại" to userData.phoneNumber
+                                        }
+                                        CardInfoRow(Icons.Default.LocationOn, userData.address) {
+                                            fieldToEdit = "Địa chỉ" to userData.address
+                                        }
                                     }
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
@@ -205,6 +332,20 @@ fun CardScreen(cardViewModel: CardViewModel) {
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        // SOCIAL LINKS SECTION
+                        if (userData.socialLinks.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                userData.socialLinks.forEach { link ->
+                                    SocialPlatformChip(link, onClick = { linkToEdit = link })
                                 }
                             }
                         }
@@ -387,12 +528,175 @@ fun CardScreen(cardViewModel: CardViewModel) {
             }
         )
     }
+
+    if (linkToEdit != null) {
+        SocialLinkEditDialog(
+            link = linkToEdit!!,
+            onDismiss = { linkToEdit = null },
+            onConfirm = { updatedLink ->
+                if (isEditMode) {
+                    editSocialLinks = editSocialLinks.map { if (it == linkToEdit) updatedLink else it }
+                } else {
+                    val newList = userData.socialLinks.map { if (it == linkToEdit) updatedLink else it }
+                    cardViewModel.updateProfile(userData.copy(socialLinks = newList))
+                }
+                linkToEdit = null
+            },
+            onDelete = {
+                if (isEditMode) {
+                    editSocialLinks = editSocialLinks.filter { it != linkToEdit }
+                } else {
+                    val newList = userData.socialLinks.filter { it != linkToEdit }
+                    cardViewModel.updateProfile(userData.copy(socialLinks = newList))
+                }
+                linkToEdit = null
+            }
+        )
+    }
+
+    if (fieldToEdit != null) {
+        AlertDialog(
+            onDismissRequest = { fieldToEdit = null },
+            title = { Text("Chỉnh sửa ${fieldToEdit!!.first}", fontWeight = FontWeight.Bold) },
+            text = {
+                var localValue by remember { mutableStateOf(fieldToEdit!!.second) }
+                OutlinedTextField(
+                    value = localValue,
+                    onValueChange = { localValue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    singleLine = true
+                )
+                LaunchedEffect(localValue) {
+                    fieldToEdit = fieldToEdit!!.first to localValue
+                }
+            },
+            confirmButton = {
+                Button(onClick = { 
+                    val currentField = fieldToEdit ?: return@Button
+                    when (currentField.first) {
+                        "Email" -> cardViewModel.updateProfile(userData.copy(email = currentField.second))
+                        "Số điện thoại" -> cardViewModel.updateProfile(userData.copy(phoneNumber = currentField.second))
+                        "Địa chỉ" -> cardViewModel.updateProfile(userData.copy(address = currentField.second))
+                    }
+                    fieldToEdit = null 
+                }) { Text("Lưu") }
+            },
+            dismissButton = {
+                TextButton(onClick = { fieldToEdit = null }) { Text("Hủy") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun CardInfoRow(icon: ImageVector, text: String) {
+private fun SocialLinkEditDialog(
+    link: SocialLink,
+    onDismiss: () -> Unit,
+    onConfirm: (SocialLink) -> Unit,
+    onDelete: () -> Unit
+) {
+    var platform by remember { mutableStateOf(link.platform) }
+    var value by remember { mutableStateOf(link.value) }
+    var expanded by remember { mutableStateOf(false) }
+    val platforms = listOf("Facebook", "Zalo", "LinkedIn", "Instagram", "GitHub", "Twitter", "Website")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chỉnh sửa liên kết", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                @OptIn(ExperimentalMaterial3Api::class)
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded }
+                ) {
+                    OutlinedTextField(
+                        value = platform,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Nền tảng") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true).fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        platforms.forEach { p ->
+                            DropdownMenuItem(
+                                text = { Text(p) },
+                                onClick = { platform = p; expanded = false }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text("ID / Link / SĐT") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(SocialLink(platform, value)) }) { Text("Lưu") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDelete) { Text("Xóa", color = MaterialTheme.colorScheme.error) }
+        }
+    )
+}
+
+private fun getPlatformIcon(platform: String): ImageVector {
+    return when (platform) {
+        "Facebook" -> Icons.Default.Facebook
+        "LinkedIn" -> Icons.Default.Business
+        "Instagram" -> Icons.Default.CameraAlt
+        "GitHub" -> Icons.Default.Code
+        "Twitter" -> Icons.Default.Public
+        "Zalo" -> Icons.AutoMirrored.Filled.Chat
+        else -> Icons.Default.Language
+    }
+}
+
+@Composable
+private fun SocialPlatformChip(link: SocialLink, onClick: () -> Unit = {}) {
+    Surface(
+        modifier = Modifier.height(44.dp).clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.5.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                getPlatformIcon(link.platform),
+                contentDescription = link.platform,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = link.platform,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CardInfoRow(icon: ImageVector, text: String, onClick: () -> Unit = {}) {
     if (text.isBlank()) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clickable { onClick() }
+    ) {
         Icon(icon, null, tint = EmeraldSecondary, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
@@ -420,7 +724,7 @@ private fun ActionMiniCard(icon: ImageVector, title: String, sub: String, modifi
 }
 
 @Composable
-private fun StatItem(label: String, targetValue: Int, suffix: String = "", modifier: Modifier = Modifier) {
+private fun StatItem(label: String, targetValue: Int, modifier: Modifier = Modifier, suffix: String = "") {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         AnimatedCounterText(
             targetValue = targetValue,
