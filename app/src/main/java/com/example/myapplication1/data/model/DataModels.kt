@@ -33,6 +33,12 @@ data class CardActivityStats(
  * Data model for authenticated user
  */
 @Serializable
+data class SocialLink(
+    val platform: String,
+    val value: String
+)
+
+@Serializable
 data class UserData(
     val id: String,
     val name: String,
@@ -46,7 +52,8 @@ data class UserData(
     val address: String = "",
     val cccd: String = "",
     val dob: String = "",
-    val customLinks: List<String> = emptyList()
+    val customLinks: List<String> = emptyList(),
+    val socialLinks: List<SocialLink> = emptyList()
 ) {
     fun getAiVector(): FloatArray {
         // Fallback or derived vector based on profile info
@@ -63,6 +70,16 @@ data class UserData(
             put("j", jobTitle)
             put("c", company)
             put("a", address)
+            
+            // Add social links to share data
+            val socialArray = org.json.JSONArray()
+            socialLinks.forEach { link ->
+                socialArray.put(JSONObject().apply {
+                    put("pl", link.platform)
+                    put("v", link.value)
+                })
+            }
+            put("sl", socialArray)
         }.toString()
     }
 }

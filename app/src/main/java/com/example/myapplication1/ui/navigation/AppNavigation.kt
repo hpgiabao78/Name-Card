@@ -14,7 +14,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
 import com.example.myapplication1.ui.screens.auth.LoginScreen
 import com.example.myapplication1.ui.screens.auth.RegisterScreen
-import com.example.myapplication1.ui.screens.card.CardScreen
+import com.example.myapplication1.ui.screens.card.MainCardScreen
 import com.example.myapplication1.ui.screens.scanner.ScanScreen
 import com.example.myapplication1.ui.screens.contacts.ContactsScreen
 import com.example.myapplication1.ui.screens.analytics.AnalyticsScreen
@@ -137,7 +137,7 @@ fun MainAppScreen(cardViewModel: CardViewModel) {
                         onBackClick = { navController.popBackStack() }
                     ) 
                 }
-                composable(MainScreen.Card.route) { CardScreen(cardViewModel) }
+                composable(MainScreen.Card.route) { MainCardScreen(cardViewModel) }
                 composable(MainScreen.Scan.route) { ScanScreen(cardViewModel) }
                 composable(MainScreen.Contacts.route) { ContactsScreen(cardViewModel) }
                 composable(MainScreen.Analytics.route) { AnalyticsScreen(cardViewModel) }

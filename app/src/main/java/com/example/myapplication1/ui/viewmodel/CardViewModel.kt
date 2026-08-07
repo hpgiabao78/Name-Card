@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication1.data.model.CardActivityStats
 import com.example.myapplication1.data.model.ScanHistoryItem
+import com.example.myapplication1.data.model.SocialLink
 import com.example.myapplication1.data.model.UserCard
 import com.example.myapplication1.data.model.UserData
 import com.example.myapplication1.domain.recommendation.CategoryClassifier
@@ -215,6 +216,14 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadUserFromPrefs(): UserData {
+        val socialLinksJson = userPrefs.getString("socialLinks", null)
+        val socialLinksType = object : TypeToken<List<SocialLink>>() {}.type
+        val socialLinks: List<SocialLink> = if (socialLinksJson != null) {
+            gson.fromJson(socialLinksJson, socialLinksType)
+        } else {
+            emptyList()
+        }
+
         return UserData(
             id = userPrefs.getString("id", "") ?: "",
             name = userPrefs.getString("name", "") ?: "",
@@ -227,6 +236,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
             address = userPrefs.getString("address", "") ?: "",
             cccd = userPrefs.getString("cccd", "") ?: "",
             dob = userPrefs.getString("dob", "") ?: "",
+            socialLinks = socialLinks
         )
     }
 
@@ -243,6 +253,7 @@ class CardViewModel(application: Application) : AndroidViewModel(application) {
             putString("address", user.address)
             putString("cccd", user.cccd)
             putString("dob", user.dob)
+            putString("socialLinks", gson.toJson(user.socialLinks))
             apply()
         }
     }
